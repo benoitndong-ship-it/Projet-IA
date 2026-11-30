@@ -1,0 +1,12 @@
+Projet-IA/
+├── .git/
+├── .project
+├── .classpath
+├── src/
+│   └── robot/
+│       ├── Main.java
+│       ├── Config.java
+│       ├── Capteurs.java
+│       ├── Deplacement.java
+│       └── ...
+└── README.md
