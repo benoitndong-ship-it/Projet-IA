@@ -4,14 +4,16 @@ import lejos.hardware.lcd.LCD;
 import lejos.robotics.navigation.Pose;
 
 /**
- * Qualification AVEC capteurs, en deux modes.
+ * Qualification AVEC capteurs : UNE SEULE BOUCLE. A chaque tour, le robot
+ * prend une seule decision, la premiere de cette liste qui s'applique :
  *
- * MODE PLAN (tant que tout se passe comme prevu) : ordre fixe du dessin, et
- * chaque etape verifie et fait de petits ajustements :
- *   - palet de depart : scan -> calibrage du robot sur ce palet connu ;
- *   - chaque palet : scan cote terrain -> objet dans la zone ? -> recalage -> saisie ;
- *   - trajets : recalage sur les lignes de couleur ;
- *   - depot : la vue (mur aux ultrasons) decide.
+ *   1. ARRET      : temps fini (ou bouton central)  -> stop
+ *   2. JE TIENS   : un palet dans la pince          -> le marquer
+ *   3. JE CHERCHE : choisir le palet suivant         -> aller le chercher
+ *                   (s'approcher -> scan en tournant -> sinon bonne distance
+ *                    + scan de visee -> saisie)
+ *
+ * QUEL PALET ? L'ordre du dessin sert de guide :
  *
  *        cage adverse
  *     4     3     2        X = 210
@@ -19,24 +21,13 @@ import lejos.robotics.navigation.Pose;
  *     9     8     1        X = 90
  *        notre cage        (depart sur le R de droite, sous le 1)
  *
- * LE PLAN DERAILLE si une seule de ces alarmes se declenche (en qualification
- * les palets ne bougent pas, donc chacune veut dire que le robot s'est perdu) :
- *   - le palet attendu n'est pas dans sa zone (rien vu, ou hors zone) ;
- *   - le recalage sur un palet est refuse (correction trop grande) ;
- *   - le depot s'est fait au filet de securite (mur jamais vu) ;
- *   - le palet a ete perdu en route.
+ * Au premier PROBLEME, on passe au palet restant LE PLUS PROCHE du robot,
+ * jusqu'a la fin. Un probleme, c'est : palet pas vu, depot sans voir le mur,
+ * palet perdu en route.
  *
- * TRACE : ligne droite quand aucun palet restant ne gene (sinon couloirs),
- * depot en face du palet suivant, et pas de demi-tour apres le depot (le
- * trajet suivant tourne directement vers le palet suivant).
+ * PAS D'ACHARNEMENT : ECHECS_MAX echecs sur un palet -> il est raye (absent).
  *
- * MODE AUTONOME (apres une alarme, jusqu'a la fin) :
- *   scan 360 -> le palet le plus proche de nous ET des cages adverses -> aller
- *   le prendre -> marquer. Si le scan ne trouve rien : se rapprocher de
- *   l'emplacement theorique du palet restant le plus proche, puis rescanner.
- *
- * Chaque etape est ecrite dans journal.csv : on voit a partir de quand le plan
- * a deraille et pourquoi. Bouton central = arret d'urgence.
+ * Journal : chaque etape va dans journal.csv. Bouton central = arret d'urgence.
  */
 public class QualifCapteurs {
 
@@ -48,24 +39,20 @@ public class QualifCapteurs {
         {90, 100}, {90, 150}                 // 8, 9
     };
 
+    /** Echecs sur un meme palet avant de le rayer. */
+    static final int ECHECS_MAX = 2;
+
     static final int A_PRENDRE = 0, MARQUE = 1, ABSENT = 2, PERDU = 3;
     static final char[] SYMBOLES = {'o', 'X', '.', '?'};
-
-    /** Mode autonome : on se rapproche d'un emplacement theorique de ce pas (cm) avant de rescanner. */
-    static final double PAS_RAPPROCHEMENT = 50;
-    /** ... en s'arretant a cette distance de lui (pour pouvoir le voir). */
-    static final double GARDE_RAPPROCHEMENT = 45;
-    /** Scans vides de suite (en se rapprochant) avant d'abandonner. */
-    static final int SCANS_VIDES_MAX = 4;
-    /** Un palet vu a moins de ca d'un emplacement theorique est considere comme lui (cm). */
-    static final double RAYON_IDENTIFICATION = 30;
 
     private final Deplacement dep;
     private final Competences comp;
     private final int[] etat = new int[ORDRE_DROITE.length];
+    private final int[] echecs = new int[ORDRE_DROITE.length];
     private final double[][] palets = new double[ORDRE_DROITE.length][];
     private int marques = 0;
-    private String alarme = null;
+    private boolean probleme = false;
+    private String raison = null;
 
     public QualifCapteurs(Deplacement dep, Competences comp) {
         this.dep = dep;
@@ -84,85 +71,85 @@ public class QualifCapteurs {
         comp.apprendreCouleurDepart(yDepart);
         Journal.nouveauMatch("qualif capteurs y=" + (int) yDepart);
 
-        // ---- MODE PLAN ----
-        for (int n = 0; n < palets.length && alarme == null; n++) {
+        int tenu = -1;              // numero du palet dans la pince, -1 = aucun
+        boolean premiereAction = true;
+
+        while (true) {
             ArretUrgence.verifier();
-            if (System.currentTimeMillis() >= fin) { finir(); return; }
-            double x = palets[n][0], y = palets[n][1];
-            afficher("Plan: palet " + (n + 1));
 
+            // 1. ARRET : temps fini (un palet tenu est garde)
+            if (System.currentTimeMillis() >= fin) break;
+
+            // 2. JE TIENS un palet -> le marquer
+            if (tenu >= 0) {
+                marquer(tenu);
+                tenu = -1;
+                continue;
+            }
+
+            // 3. JE CHERCHE : le suivant du dessin, ou le plus proche apres un probleme
+            int n = prochain(-1);
+            if (n < 0) break;                          // plus rien a prendre
+            afficher((probleme ? "Plus proche: " : "Dessin: ") + (n + 1));
             comp.definirObstacles(restants(n));
-            boolean tenu = (n == 0) ? comp.prendrePaletDepart(x, y) : comp.allerChercher(x, y);
-            if (!comp.dernierRecalageAccepte()) alarme = "recalage refuse";
-            if (!tenu && n > 0) {
-                etat[n] = ABSENT;
-                if (alarme == null) alarme = "palet absent";
-                noter("palet " + (n + 1), "absent");
-                break;
-            }
-            if (System.currentTimeMillis() >= fin) { finir(); return; }   // on le garde
-            etat[n] = MARQUE;                                            // il est dans la pince
-            comp.definirObstacles(restants(-1));
-            double yProchain = (n + 1 < palets.length) ? palets[n + 1][1] : Double.NaN;
-            if (comp.marquer(yProchain)) {
-                etat[n] = MARQUE;
-                marques++;
-                noter("palet " + (n + 1), "marque");
-                if (!comp.dernierDepotSurMur() && alarme == null) alarme = "depot sans mur";
-            } else {
-                etat[n] = PERDU;
-                if (alarme == null) alarme = "palet perdu";
-                noter("palet " + (n + 1), "perdu");
-            }
-        }
+            boolean pris = (premiereAction && n == 0)
+                    ? comp.prendrePaletDepart(palets[n][0], palets[n][1])
+                    : comp.allerChercher(palets[n][0], palets[n][1]);
+            premiereAction = false;
 
-        // ---- MODE AUTONOME ----
-        if (alarme != null) {
-            noter("ALARME", alarme);
-            modeAutonome(fin);
+            if (pris) {
+                tenu = n;
+            } else {
+                echecs[n]++;
+                noter("palet " + (n + 1), "pas vu (" + echecs[n] + ")");
+                if (echecs[n] >= ECHECS_MAX) etat[n] = ABSENT;
+                signaler("palet " + (n + 1) + " pas vu");
+            }
         }
         finir();
     }
 
-    /** Scan 360 -> meilleur palet -> prendre -> marquer ; sinon se rapprocher d'un emplacement theorique. */
-    private void modeAutonome(long fin) {
-        int scansVides = 0;
-        while (System.currentTimeMillis() < fin) {
-            ArretUrgence.verifier();
-            afficher("Autonome");
-            comp.definirObstacles(null);                   // positions incertaines : couloirs
-            double[] vu = comp.chercherAutour();
-
-            if (vu == null) {
-                // Rien a portee : on va vers l'emplacement theorique du palet restant le plus proche
-                int n = plusProcheRestant();
-                if (n < 0) break;                                  // plus rien a chercher
-                Pose p = dep.getPose();
-                if (Math.hypot(palets[n][0] - p.getX(), palets[n][1] - p.getY()) <= GARDE_RAPPROCHEMENT + 10) {
-                    // On est a cote de son emplacement et on ne le voit pas : il n'y est pas
-                    etat[n] = ABSENT;
-                    noter("scan 360", "palet " + (n + 1) + " absent");
-                    continue;
-                }
-                if (++scansVides > SCANS_VIDES_MAX) break;
-                noter("scan 360", "rien -> vers palet " + (n + 1));
-                comp.seRapprocher(palets[n][0], palets[n][1], PAS_RAPPROCHEMENT, GARDE_RAPPROCHEMENT);
-                continue;
-            }
-            scansVides = 0;
-            int n = identifier(vu);
-            noter("scan 360", "vu x" + Math.round(vu[0]) + " y" + Math.round(vu[1])
-                              + (n >= 0 ? " = palet " + (n + 1) : ""));
-            if (!comp.allerPrendreVu(vu[0], vu[1])) {
-                noter("prendre", "rate");
-                continue;
-            }
-            if (System.currentTimeMillis() >= fin) return;               // on le garde
-            boolean ok = comp.marquer();
-            if (ok) marques++;
-            if (n >= 0) etat[n] = ok ? MARQUE : PERDU;
-            noter("autonome", ok ? "marque" : "perdu");
+    /** MARQUER le palet n, en preparant deja le trajet vers le suivant. */
+    private void marquer(int n) {
+        afficher("Marquer: " + (n + 1));
+        comp.definirObstacles(restants(n));
+        int suivant = prochain(n);
+        double ySuivant = (suivant >= 0) ? palets[suivant][1] : Double.NaN;
+        if (comp.marquer(ySuivant)) {
+            etat[n] = MARQUE;
+            marques++;
+            noter("palet " + (n + 1), "marque");
+            if (!comp.dernierDepotSurMur()) signaler("depot sans mur");
+        } else {
+            etat[n] = PERDU;
+            noter("palet " + (n + 1), "perdu");
+            signaler("palet perdu");
         }
+    }
+
+    /**
+     * Le prochain palet a prendre (sauf le numero sauf) : le suivant du dessin,
+     * ou, apres un probleme, le plus proche du robot. -1 s'il n'y en a plus.
+     */
+    private int prochain(int sauf) {
+        Pose p = dep.getPose();
+        int meilleur = -1;
+        double dMin = Double.MAX_VALUE;
+        for (int n = 0; n < palets.length; n++) {
+            if (etat[n] != A_PRENDRE || n == sauf) continue;
+            if (!probleme) return n;                   // ordre du dessin
+            double d = Math.hypot(palets[n][0] - p.getX(), palets[n][1] - p.getY());
+            if (d < dMin) { dMin = d; meilleur = n; }
+        }
+        return meilleur;
+    }
+
+    /** Premier probleme : on passe au plus proche, jusqu'a la fin. */
+    private void signaler(String pourquoi) {
+        if (probleme) return;
+        probleme = true;
+        raison = pourquoi;
+        noter("PROBLEME", pourquoi + " -> plus proche");
     }
 
     /** Les palets encore sur le terrain (a prendre), sauf le numero sauf. */
@@ -173,31 +160,6 @@ public class QualifCapteurs {
         k = 0;
         for (int n = 0; n < palets.length; n++) if (etat[n] == A_PRENDRE && n != sauf) r[k++] = palets[n];
         return r;
-    }
-
-    /** Le palet de la carte (pas encore marque) le plus proche de la position vue, ou -1. */
-    private int identifier(double[] vu) {
-        int meilleur = -1;
-        double dMin = RAYON_IDENTIFICATION;
-        for (int n = 0; n < palets.length; n++) {
-            if (etat[n] == MARQUE) continue;
-            double d = Math.hypot(palets[n][0] - vu[0], palets[n][1] - vu[1]);
-            if (d < dMin) { dMin = d; meilleur = n; }
-        }
-        return meilleur;
-    }
-
-    /** Le palet pas encore marque dont l'emplacement theorique est le plus proche du robot, ou -1. */
-    private int plusProcheRestant() {
-        Pose p = dep.getPose();
-        int meilleur = -1;
-        double dMin = Double.MAX_VALUE;
-        for (int n = 0; n < palets.length; n++) {
-            if (etat[n] == MARQUE || etat[n] == ABSENT) continue;
-            double d = Math.hypot(palets[n][0] - p.getX(), palets[n][1] - p.getY());
-            if (d < dMin) { dMin = d; meilleur = n; }
-        }
-        return meilleur;
     }
 
     // =====================================================================
@@ -220,7 +182,7 @@ public class QualifCapteurs {
         LCD.drawString(texte, 0, 0);
         LCD.drawString("Marques : " + marques, 0, 1);
         LCD.drawString(resume(), 0, 3);
-        if (alarme != null) LCD.drawString("! " + alarme, 0, 5);
+        if (raison != null) LCD.drawString("! " + raison, 0, 5);
     }
 
     private void finir() {
@@ -228,7 +190,7 @@ public class QualifCapteurs {
         LCD.drawString("Fin qualif", 0, 0);
         LCD.drawString("Marques : " + marques, 0, 1);
         LCD.drawString(resume(), 0, 3);
-        LCD.drawString(alarme == null ? "Plan sans alarme" : "! " + alarme, 0, 5);
+        LCD.drawString(raison == null ? "Dessin sans probleme" : "! " + raison, 0, 5);
         LCD.drawString("Couleurs ignorees " + comp.incoherences(), 0, 7);
         noter("FIN", marques + " marques");
     }

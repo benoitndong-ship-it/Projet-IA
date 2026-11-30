@@ -48,6 +48,8 @@ public class Attrapeur {
     private final Pince pince;
     private final Capteurs capteurs;
     private int numeroBalayage = 0;
+    /** Dernier profil mesure (angles et distances lissees), pour angleMurDevant(). */
+    private double[] dernierAngles = new double[0], dernieresDist = new double[0];
 
     public Attrapeur(Deplacement dep, Pince pince, Capteurs capteurs) {
         this.dep = dep;
@@ -105,6 +107,15 @@ public class Attrapeur {
      * du capteur suit la vitesse choisie.
      */
     public ArrayList<Candidat> balayer(double debut, double fin, double pas, double vitesse) {
+        return balayer(debut, fin, pas, vitesse, true);
+    }
+
+    /**
+     * Meme scan que le Scan 360 (memes reglages, meme detection). Si revenir =
+     * false, le robot reste tourne a "fin" au lieu de revenir a son cap de
+     * depart : les angles rendus sont alors relatifs a ce NOUVEAU cap.
+     */
+    public ArrayList<Candidat> balayer(double debut, double fin, double pas, double vitesse, boolean revenir) {
         ArrayList<Double> listeAngles = new ArrayList<Double>();
         ArrayList<Double> listeDist = new ArrayList<Double>();
 
@@ -143,7 +154,7 @@ public class Attrapeur {
         }
 
         // La rotation est terminee : selon les encodeurs, on est a "fin"
-        dep.tourner(normaliser(-fin));
+        if (revenir) dep.tourner(normaliser(-fin));
 
         int n = listeAngles.size();
         double[] angles = new double[n];
@@ -154,14 +165,39 @@ public class Attrapeur {
         }
 
         double[] lisse = lisser(dist, tourComplet);
+        dernierAngles = angles;
+        dernieresDist = lisse;
         if (Config.DEBUG_SCAN) enregistrerProfil(angles, dist, lisse);
-        return detecter(angles, lisse, tourComplet);
+        ArrayList<Candidat> trouves = detecter(angles, lisse, tourComplet);
+        if (revenir) return trouves;
+        ArrayList<Candidat> depuisFin = new ArrayList<Candidat>();
+        for (Candidat c : trouves) depuisFin.add(new Candidat(normaliser(c.angle - fin), c.distance));
+        return depuisFin;
     }
 
     /** Petit balayage de visee, juste avant de saisir un palet (reglages SCAN_VISEE_*). */
     public ArrayList<Candidat> balayerVisee() {
         return balayer(-Config.SCAN_VISEE_AMPLITUDE, Config.SCAN_VISEE_AMPLITUDE,
                        Config.SCAN_VISEE_PAS, Config.SCAN_VISEE_VITESSE);
+    }
+
+    /**
+     * Angle (relatif au cap actuel) ou un MUR plat devant est le plus proche :
+     * c'est la direction perpendiculaire au mur. On prend le milieu des mesures
+     * a moins de 1 cm du minimum (le minimum seul est bruite).
+     * @return {angle en degres, distance minimale en cm}, ou null si rien de lisible
+     */
+    public double[] angleMurDevant(double amplitude) {
+        balayer(-amplitude, amplitude, Config.SCAN_VISEE_PAS, Config.SCAN_VISEE_VITESSE);
+        double min = Double.MAX_VALUE;
+        for (double d : dernieresDist) min = Math.min(min, d);
+        if (min >= Config.PORTEE_MAX_ULTRASONS) return null;
+        double somme = 0;
+        int n = 0;
+        for (int i = 0; i < dernieresDist.length; i++) {
+            if (dernieresDist[i] <= min + 1.0) { somme += dernierAngles[i]; n++; }
+        }
+        return new double[] {somme / n, min};
     }
 
     /** Balayage complet sur 360 degres. */
@@ -369,31 +405,6 @@ public class Attrapeur {
         LCD.clear();
         LCD.drawString(tient ? "Palet saisi" : "Pince vide", 0, 0);
         return tient;
-    }
-
-    /**
-     * Pour le match : le robot est deja tourne vers le palet, a portee du
-     * capteur. Petit balayage devant lui, puis approche et saisie.
-     * @return true si un palet est tenu
-     */
-    public boolean attraperDevant() {
-        return attraperDevant(Config.SCAN_VISEE_AMPLITUDE, Config.SCAN_VISEE_AMPLITUDE);
-    }
-
-    /**
-     * Meme chose, avec un balayage qui va plus ou moins loin de chaque cote
-     * (deg) : inutile de regarder loin du cote d'un mur.
-     */
-    public boolean attraperDevant(double gauche, double droite) {
-        Candidat c = plusAligne(balayer(-droite, gauche, Config.SCAN_VISEE_PAS, Config.SCAN_VISEE_VITESSE));
-        if (c == null) {
-            LCD.clear();
-            LCD.drawString("Rien devant", 0, 0);
-            return false;
-        }
-        // Un seul scan : on vise et on va directement le chercher
-        viser(c.angle);
-        return approcheFinale(c.distance);
     }
 
     /** Enchaine : balayage complet, choix du plus proche, approche et saisie. */
