@@ -1,4 +1,4 @@
-package robot.capteurs;
+package robot;
 
 import lejos.hardware.lcd.LCD;
 import lejos.robotics.navigation.Pose;
