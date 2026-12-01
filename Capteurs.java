@@ -1,4 +1,4 @@
-package robot;
+package robot.capteurs;
 
 import lejos.hardware.sensor.EV3ColorSensor;
 import lejos.hardware.sensor.EV3TouchSensor;
