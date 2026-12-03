@@ -100,8 +100,9 @@ public class Main {
                 case 9:  TestRetard.lancer(attrapeur); break;
                 case 10: Scan360.lancer(attrapeur); break;
                 // Qualification (bouton central = arret d'urgence)
-                case 12: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 50);  break;
-                case 13: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 150); break;
+                // Sur ce robot la carte est en miroir : depart a DROITE = Y 150 de sa carte
+                case 12: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 150); break;
+                case 13: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 50);  break;
             }
         } catch (Exception e) {
             dep.arreter();

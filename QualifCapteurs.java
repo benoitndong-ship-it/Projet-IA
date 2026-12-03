@@ -1,7 +1,9 @@
 package robot;
 
+import lejos.hardware.Button;
 import lejos.hardware.lcd.LCD;
 import lejos.robotics.navigation.Pose;
+import lejos.utility.Delay;
 
 /**
  * Qualification AVEC capteurs : UNE SEULE BOUCLE. A chaque tour, le robot
@@ -193,6 +195,40 @@ public class QualifCapteurs {
         LCD.drawString(raison == null ? "Dessin sans probleme" : "! " + raison, 0, 5);
         LCD.drawString("Couleurs ignorees " + comp.incoherences(), 0, 7);
         noter("FIN", marques + " marques");
+    }
+
+    /**
+     * false : la qualif demarre DES QUE le programme est lance depuis
+     * l'ordinateur (regle des qualifs). true : il affiche PRET et attend le
+     * bouton central.
+     */
+    static final boolean ATTENDRE_BOUTON = false;
+
+    /**
+     * LANCEMENT DIRECT (programmes QualifCapteursDroite / Gauche) : tout
+     * preparer (moteurs, capteurs, premieres lectures) -> demarrer.
+     */
+    public static void lancer(String nom, double yDepart) {
+        Deplacement dep = new Deplacement();
+        Pince pince = new Pince();
+        Capteurs capteurs = new Capteurs();
+        Attrapeur attrapeur = new Attrapeur(dep, pince, capteurs);
+        for (int i = 0; i < 5; i++) {           // premieres lectures : capteurs "reveilles"
+            capteurs.distanceCm();
+            capteurs.couleurSol();
+            capteurs.estTouche();
+        }
+        LCD.clear();
+        LCD.drawString(nom, 0, 0);
+        if (ATTENDRE_BOUTON) {
+            LCD.drawString("PRET  Centre = GO", 0, 2);
+            while (!Button.ENTER.isDown()) Delay.msDelay(5);
+        }
+        try {
+            jouerAvecArret(dep, pince, capteurs, attrapeur, yDepart);
+        } finally {
+            capteurs.fermer();
+        }
     }
 
     /** Lance la qualification avec l'arret d'urgence (bouton central). */

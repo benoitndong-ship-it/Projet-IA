@@ -27,8 +27,8 @@ public final class Config {
     public static final boolean INVERSER_MOTEURS = false;
 
     // ---------- Vitesses ----------
-    public static final double VITESSE_LINEAIRE  = 20;  // cm/s
-    public static final double VITESSE_ANGULAIRE = 110;  // deg/s
+    public static final double VITESSE_LINEAIRE  = 20;  // cm/s (avant : 20)
+    public static final double VITESSE_ANGULAIRE = 110;  // deg/s (avant : 110)
     public static final double VITESSE_SCAN      = 45;  // deg/s, plus lent = scan plus précis
 
     // ---------- Pince — À CALIBRER ----------
@@ -65,12 +65,16 @@ public final class Config {
     public static final float SAUT_MIN_PALET     = 10f;  // un palet est au moins X cm devant ce qu'il y a autour
     public static final float LARGEUR_MIN_PALET  = 8f;   // largeur angulaire min (deg) d'un palet vu au scan
     public static final float LARGEUR_MAX_PALET  = 50f;  // largeur angulaire max (deg) ; un mur est plus large
+    public static final float SAUT_SEGMENT       = 8f;   // écart qui sépare deux "objets" dans un scan
+    public static final float DISTANCE_OBSTACLE  = 12f;  // mur ou robot trop proche
 
     // Approche d'un palet
     /** On s'arrête à cette distance pour re-viser. DOIT être dans [DISTANCE_MIN_PALET ; DISTANCE_MAX_PALET]. */
     public static final double DISTANCE_REVISEE    = 40;
     /** Si le palet est à moins de DISTANCE_REVISEE + ceci, on passe directement à la saisie. */
     public static final double TOLERANCE_REVISEE   = 0;
+    /** Amplitude du scan de re-visée, de part et d'autre (deg). */
+    public static final double AMPLITUDE_REVISEE   = 45;
     /** Nombre maximal de re-visées avant d'abandonner un palet. */
     public static final int    REVISEES_MAX        = 3;
     /** Distance entre le capteur à ultrasons et le fond de la pince (cm). À MESURER. */
@@ -105,6 +109,8 @@ public final class Config {
     // Palets aux croisements X = 90 / 150 / 210 et Y = 50 / 100 / 150.
     // Départ R sur notre ligne blanche (X = 30), Y = 50 (droite), 100 (centre) ou 150 (gauche).
     public static final double X_DEPART             = 30;
+    /** Ligne blanche de l'en-but adverse. */
+    public static final double X_LIGNE_ADVERSE      = 270;
     /** Filet de sécurité : si le mur n'est pas vu, on s'arrête quand le centre du robot arrive ici. */
     public static final double X_DEPOT_MAX          = 280;
     /** Distance entre le centre des roues et le capteur de couleur, vers l'avant (cm). À MESURER. */
@@ -113,6 +119,10 @@ public final class Config {
     public static final double AVANCE_PALET_DEPART  = 45;
     /** Dépôt : arrêt quand les ultrasons voient le mur adverse à moins de ça (cm). Sens principal. */
     public static final double MUR_DEPOT_CM         = 20;
+    /** Fond de la cage : on n'avance jamais plus près du mur que ça (cm, lu aux ultrasons). */
+    public static final double MUR_FOND_CM          = 10;
+    /** Après la ligne blanche, on avance encore de ça avant de lâcher le palet (cm). */
+    public static final double AVANCE_APRES_LIGNE   = 10;
     /** On s'arrête à cette distance du palet visé pour le scanner (dans [DISTANCE_MIN ; MAX]). */
     public static final double DISTANCE_VISEE       = 45;
     /** Zone d'un palet : carré de ± ZONE_PALET_CM autour de son croisement. Un objet vu hors zone est ignoré. */

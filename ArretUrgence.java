@@ -59,4 +59,8 @@ public class ArretUrgence {
         if (demande) throw new Arret();
     }
 
+    /** Vrai si l'arret a ete demande. */
+    public static boolean estDemande() {
+        return demande;
+    }
 }

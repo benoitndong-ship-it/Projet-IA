@@ -378,7 +378,8 @@ public class Attrapeur {
     private boolean approcheFinale(double distanceCapteur) {
         double attendu = distanceCapteur - Config.OFFSET_CAPTEUR_PINCE;
 
-        pince.ouvrirSansAttendre();              // la pince s'ouvre PENDANT que le robot avance
+        pince.ouvrir();                          // pince ouverte AVANT d'avancer (comme le palet 1) :
+                                                 // en s'ouvrant, elle enfoncait le bouton
         if (Config.UTILISER_BOUTON) {
             // Avec le bouton : on avance jusqu'au contact, au plus attendu + MARGE_APPROCHE
             dep.avancer(attendu + Config.MARGE_APPROCHE, true);
@@ -391,8 +392,23 @@ public class Attrapeur {
                 Delay.msDelay(10);
             }
         } else {
-            // Sans le bouton : on avance exactement de la distance mesuree
-            dep.avancer(attendu);
+            // On avance de la distance mesuree. Le bouton ne sert que PENDANT qu'on
+            // fonce sur le palet : il compte seulement s'il a d'abord ete relache,
+            // et apres la moitie du trajet (au depart, la pince peut l'enfoncer).
+            double x0 = dep.getPose().getX(), y0 = dep.getPose().getY();
+            boolean relache = false;
+            dep.avancer(attendu, true);
+            while (dep.enMouvement()) {
+                ArretUrgence.verifier();
+                boolean touche = capteurs.estTouche();
+                if (!touche) relache = true;
+                double fait = Math.hypot(dep.getPose().getX() - x0, dep.getPose().getY() - y0);
+                if (touche && relache && fait >= attendu / 2) {
+                    dep.arreter();
+                    break;
+                }
+                Delay.msDelay(10);
+            }
         }
         ArretUrgence.verifier();
         pince.fermer();
@@ -405,6 +421,31 @@ public class Attrapeur {
         LCD.clear();
         LCD.drawString(tient ? "Palet saisi" : "Pince vide", 0, 0);
         return tient;
+    }
+
+    /**
+     * Pour le match : le robot est deja tourne vers le palet, a portee du
+     * capteur. Petit balayage devant lui, puis approche et saisie.
+     * @return true si un palet est tenu
+     */
+    public boolean attraperDevant() {
+        return attraperDevant(Config.SCAN_VISEE_AMPLITUDE, Config.SCAN_VISEE_AMPLITUDE);
+    }
+
+    /**
+     * Meme chose, avec un balayage qui va plus ou moins loin de chaque cote
+     * (deg) : inutile de regarder loin du cote d'un mur.
+     */
+    public boolean attraperDevant(double gauche, double droite) {
+        Candidat c = plusAligne(balayer(-droite, gauche, Config.SCAN_VISEE_PAS, Config.SCAN_VISEE_VITESSE));
+        if (c == null) {
+            LCD.clear();
+            LCD.drawString("Rien devant", 0, 0);
+            return false;
+        }
+        // Un seul scan : on vise et on va directement le chercher
+        viser(c.angle);
+        return approcheFinale(c.distance);
     }
 
     /** Enchaine : balayage complet, choix du plus proche, approche et saisie. */

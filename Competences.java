@@ -20,8 +20,8 @@ import lejos.utility.Delay;
  * COMPETENCES
  *   prendrePaletDepart() : lire la distance droit devant (sans balayage) -> ouvrir -> avancer -> fermer
  *   allerChercher(x, y)  : loin ? s'approcher d'un coup -> chercher en tournant (scan du Scan 360)
- *                          -> sinon bonne distance + scan de visee -> saisie directe
- *   marquer(yProchain)   : repere sur le mur le plus proche -> rien devant ? tout droit vers la cage
+ *                          -> sinon petit pas + nouveau scan (2 fois au plus) -> saisie
+ *   marquer(yProchain)   : rien devant ? tout droit vers la cage
  *                          (sinon couloir) -> recaler le cap sur le mur adverse -> rouler jusqu'au mur (vue)
  *                          -> lacher -> reculer un peu
  *
@@ -40,7 +40,7 @@ public class Competences {
 
     // ---- Carte du terrain (cm) ----
     /** Couloirs sans palet, entre les rangees (Y). */
-    static final double[] COULOIRS = {75, 125};
+    static final double[] COULOIRS = {25, 75, 125, 175};   // 25 et 175 : le long des murs
     /** Lignes en travers : vert et bleu (on ne sait pas lequel est ou). */
     static final double[] LIGNES_X_COULEUR = {90, 210};
     /** Lignes en long : jaune et rouge. */
@@ -49,7 +49,7 @@ public class Competences {
     static final double[] LIGNES_X_BLANCHES = {30, 270};
 
     /** Pour scanner un palet, on s'arrete a cette distance (en X) a cote de lui. */
-    static final double RECUL_SCAN_X = 60;
+    static final double RECUL_SCAN_X = 75;   // avant : 60
     /** On ne recale que si la ligne attendue est a moins de ca (cm). */
     static final double ECART_MAX_RECALAGE = 12;
     /** Lectures identiques de suite pour valider une couleur. */
@@ -92,7 +92,7 @@ public class Competences {
     /** Un trajet est libre si aucun palet restant n'est a moins de ca de la ligne droite (cm). */
     static final double MARGE_PASSAGE = 22;
     /** Approche directe : on s'arrete a cette distance du palet (centre du robot) pour le scanner. */
-    static final double APPROCHE_DIRECTE = 65;
+    static final double APPROCHE_DIRECTE = 80;   // avant : 65
 
     /** Palets encore sur le terrain {x, y}, donnes par le planificateur. null = inconnus (couloirs). */
     private double[][] obstacles = null;
@@ -141,11 +141,10 @@ public class Competences {
             avance = vu - Config.OFFSET_CAPTEUR_PINCE;
         }
         pince.ouvrir();
-        if (Config.UTILISER_BOUTON) {
-            rouler(avance + Config.MARGE_APPROCHE, false, true);
-        } else {
-            rouler(avance, false, false);
-        }
+        // Premier palet seulement : on avance jusqu'au BOUTON (palet au fond de la
+        // pince), au plus MARGE_APPROCHE cm de plus que prevu.
+        int raison = rouler(avance + Config.MARGE_APPROCHE, false, true);
+        LCD.drawString(raison == CONTACT ? "Bouton touche" : "Bouton pas touche", 0, 2);
         pince.fermer();
         return paletTenu();
     }
@@ -163,47 +162,65 @@ public class Competences {
 
 
     /**
-     * ALLER CHERCHER LE PALET (x, y). Le robot ne roule pas parfaitement droit :
-     * c'est le SCAN qui guide, la carte sert seulement a savoir ou regarder.
-     * 1. LOIN ? -> s'approcher D'UN COUP a APPROCHE_DIRECTE (tout droit si la
-     *    voie est libre, sinon par le couloir). Pas de scan en route.
-     * 2. CHERCHER EN TOURNANT : scan du Scan 360 pendant le virage vers le palet.
-     * 3. TOUJOURS PAS VU (souvent : trop pres) -> se mettre face a lui a la
-     *    bonne distance (avancer OU reculer) -> scan de visee.
-     * Vu -> saisie directe, sans second scan.
-     * Rien vu -> false : le palet n'est pas la.
+     * ALLER CHERCHER LE PALET (x, y). Le robot n'est pas precis : on se fie au
+     * SCAN, la carte dit seulement de quel cote regarder.
+     * 0. TRES LOIN (plus de APPROCHE_LOIN d'apres la carte) -> s'approcher sans
+     *    scanner, en s'arretant a APPROCHE_LOIN (loin : la carte peut se tromper).
+     * 1. SCAN LARGE : +/- DEPASSEMENT_SCAN autour de la direction
+     *    prevue, pendant le virage vers elle.
+     * 2. PAS VU -> petits pas : palet encore loin -> PAS_AVANCE vers lui ; sinon
+     *    -> PAS_RECUL en arriere. Puis rescan large. ESSAIS_RECHERCHE fois au plus.
+     * 3. Vu -> saisie directe. Rien -> false (on passe a un autre palet).
+     * QUEL OBJET ? Par intervalles : d'abord celui dans la zone du palet ; sinon
+     * celui le plus dans la direction prevue (+/- ANGLE_CIBLE_MAX), a une
+     * distance de palet ([DISTANCE_MIN ; DISTANCE_MAX], deja verifie au scan).
      */
     public boolean allerChercher(double x, double y) {
         ArretUrgence.verifier();
-        Attrapeur.Candidat cible = null;
 
-        // 1. Loin : s'approcher d'un coup (tout droit si la voie est libre, sinon par le couloir)
-        if (distanceA(x, y) > APPROCHE_DIRECTE) {
-            Pose p = dep.getPose();
-            double dx = x - p.getX(), dy = y - p.getY();
-            double d = Math.sqrt(dx * dx + dy * dy);
-            if (voieLibre(p.getX(), p.getY(), x, y)) {
-                allerA(x - dx / d * APPROCHE_DIRECTE, y - dy / d * APPROCHE_DIRECTE);
+        // 0. Tres loin (hors de vue) : s'approcher sans scanner, mais en s'arretant
+        //    LOIN (APPROCHE_LOIN) : si la carte se trompe, on ne se colle pas au palet.
+        if (distanceA(x, y) > APPROCHE_LOIN) avancerUnPasVers(x, y, distanceA(x, y) - APPROCHE_LOIN);
+
+        // 1. Scanner LARGE, d'ici
+        Attrapeur.Candidat cible = chercherEnTournant(x, y);
+
+        // 2. Pas vu : par PETITS PAS. Palet encore loin -> un pas vers lui ;
+        //    sinon (trop pres pour le capteur) -> un pas en arriere. Puis rescan large.
+        for (int essai = 0; cible == null && essai < ESSAIS_RECHERCHE; essai++) {
+            double d = distanceA(x, y);
+            if (d > APPROCHE_DIRECTE) {
+                avancerUnPasVers(x, y, Math.min(PAS_AVANCE, d - APPROCHE_DIRECTE));
             } else {
-                double couloir = couloirPour(y);
-                allerA(p.getX(), couloir);
-                allerA(x + RECUL_SCAN_X, couloir);   // a cote du palet, cote en-but adverse
+                Pose p = dep.getPose();
+                orienter(Math.toDegrees(Math.atan2(y - p.getY(), x - p.getX())));
+                dep.reculer(PAS_RECUL);
             }
-        }
-        // 2. Chercher en tournant (un seul scan)
-        cible = chercherEnTournant(x, y);
-        // 3. Toujours rien : bonne distance, puis scan de visee
-        if (cible == null) {
-            seMettreFaceA(x, y);
-            cible = dansLaZone(attrapeur.balayerVisee(), x, y);
+            cible = chercherEnTournant(x, y);
         }
         if (cible == null) {
             LCD.clear();
             LCD.drawString("Palet pas vu", 0, 0);
             return false;
         }
-        // (plus de recalage sur le palet : il faussait le cap du robot)
         return attrapeur.viserEtSaisir(cible);        // saisie directe, sans second scan
+    }
+
+    /**
+     * UN PAS VERS LE PALET : tout droit si la voie est libre ; sinon par le
+     * couloir (sans traverser de palet), a cote du palet cote en-but adverse.
+     */
+    private void avancerUnPasVers(double x, double y, double pas) {
+        Pose p = dep.getPose();
+        double dx = x - p.getX(), dy = y - p.getY();
+        double d = Math.sqrt(dx * dx + dy * dy);
+        if (voieLibre(p.getX(), p.getY(), x, y)) {
+            allerA(p.getX() + dx / d * pas, p.getY() + dy / d * pas);
+        } else {
+            double couloir = couloirPour(y);
+            allerA(p.getX(), couloir);
+            allerA(x + RECUL_SCAN_X, couloir);
+        }
     }
 
     /** Distance du centre du robot au point (x, y), en cm. */
@@ -212,37 +229,19 @@ public class Competences {
         return Math.hypot(x - p.getX(), y - p.getY());
     }
 
-    /**
-     * SE METTRE FACE AU PALET A LA BONNE DISTANCE : se tourner vers lui ->
-     * le capteur le voit trop pres ? -> reculer d'un coup de ce qui manque pour
-     * le voir a DISTANCE_VISEE. Sinon (rien de proche devant) : avancer ou
-     * reculer d'apres la carte.
-     */
-    private void seMettreFaceA(double x, double y) {
-        Pose p = dep.getPose();
-        double dx = x - p.getX(), dy = y - p.getY();
-        double d = Math.sqrt(dx * dx + dy * dy);
-        orienter(Math.toDegrees(Math.atan2(dy, dx)));
-
-        // Le capteur decide : palet vu trop pres -> un seul recul, de la bonne longueur
-        double vu = distanceDevant();
-        if (vu >= LECTURE_MIN && vu < Config.DISTANCE_VISEE - MARGE_DISTANCE) {
-            dep.reculer(Config.DISTANCE_VISEE - vu);
-            return;
-        }
-        // Sinon, la carte
-        double bonne = Config.DIST_CENTRE_CAPTEUR_US + RAYON_PALET + Config.DISTANCE_VISEE;
-        if (d > bonne) rouler(d - bonne, false, false);
-        else dep.reculer(bonne - d);
-    }
-
-    /** En dessous, une lecture du capteur est ignoree (cm). */
-    static final double LECTURE_MIN = 5;
-    /** Tolerance sur la distance de visee (cm) : pas de recul pour si peu. */
-    static final double MARGE_DISTANCE = 5;
+    /** Palet tres loin : on s'en approche sans scanner, jusqu'a cette distance de la carte (cm). */
+    static final double APPROCHE_LOIN = 110;
+    /** Recherche, palet loin : on avance au plus de ca entre deux scans (cm). */
+    static final double PAS_AVANCE = 30;
+    /** Recherche, palet trop pres pour le capteur : on recule de ca avant de rescanner (cm). */
+    static final double PAS_RECUL = 20;
+    /** Recherche : nombre de scans en plus apres le premier, avant d'abandonner ce palet. */
+    static final int ESSAIS_RECHERCHE = 3;
+    /** Choix de l'objet hors zone : au plus ca d'ecart avec la direction prevue (deg). */
+    static final double ANGLE_CIBLE_MAX = 45;
 
     /** On tourne un peu plus loin que la direction du palet, pour le voir en entier (deg). */
-    static final double DEPASSEMENT_SCAN = 35;
+    static final double DEPASSEMENT_SCAN = 90;   // scan de +/- 90 deg autour de la direction prevue
 
     /**
      * CHERCHER EN TOURNANT : le scan du Scan 360 (memes reglages capteur), mais
@@ -267,14 +266,33 @@ public class Competences {
         double fin = delta + sens * DEPASSEMENT_SCAN;
         java.util.ArrayList<Attrapeur.Candidat> vus = attrapeur.balayer(debut, fin,
                 Config.SCAN_TOUR_PAS, Config.SCAN_TOUR_VITESSE, false);
-        return dansLaZone(vus, x, y);
+        return choisirCible(vus, x, y);
     }
 
     /**
-     * Zone du palet, elargie (cm) : le robot derive en ligne droite, sa position
-     * peut etre fausse. On prend quand meme l'objet le plus proche du croisement.
+     * Parmi les objets vus, lequel prendre ? 1. celui dans la zone du palet ;
+     * 2. sinon celui le plus dans la direction prevue, a +/- ANGLE_CIBLE_MAX.
      */
-    static final double ZONE_LARGE = 2 * Config.ZONE_PALET_CM;
+    private Attrapeur.Candidat choisirCible(java.util.ArrayList<Attrapeur.Candidat> vus, double x, double y) {
+        Attrapeur.Candidat c = dansLaZone(vus, x, y);
+        if (c != null) return c;
+        Pose p = dep.getPose();
+        double capPalet = Math.toDegrees(Math.atan2(y - p.getY(), x - p.getX()));
+        Attrapeur.Candidat meilleur = null;
+        double ecartMin = ANGLE_CIBLE_MAX;
+        for (Attrapeur.Candidat v : vus) {
+            double ecart = Math.abs(Deplacement.normaliser(p.getHeading() + v.angle - capPalet));
+            if (ecart <= ecartMin) { ecartMin = ecart; meilleur = v; }
+        }
+        return meilleur;
+    }
+
+    /**
+     * Zone du palet (cm) : les coordonnees sont APPROXIMATIVES (le robot n'est pas
+     * precis). Un objet vu a moins de ca du croisement, sur X et sur Y, est pris
+     * pour le palet ; plus loin, il est ignore (a 44 cm, il voyait des fantomes).
+     */
+    static final double ZONE_LARGE = 30;
 
     /**
      * Parmi les objets vus au scan, celui qui tombe dans la zone du palet (x, y)
@@ -324,7 +342,6 @@ public class Competences {
         ArretUrgence.verifier();
         LCD.clear();
         LCD.drawString("Vers en-but", 0, 0);
-        if (Config.RECALAGE_CAP_MUR) recalerCapSurMurProche();   // savoir ou est la cage
         Pose p = dep.getPose();
         double xApproche = Config.X_DEPOT_MAX - 40;          // juste avant l'en-but
         double yDest = Double.isNaN(yProchain) ? Double.NaN
@@ -355,6 +372,9 @@ public class Competences {
 
         // Ecran : "mur" + les verifications qui confirment (+blanc, +X), ou "filet"
         LCD.drawString("Arret: " + (raison == MUR_ADVERSE ? indicesArret : "filet X"), 0, 1);
+
+        // Securite : le palet doit etre AU-DELA de la ligne blanche avant de lacher
+        if (!ligneBlanchePassee) passerLaLigneBlanche();
 
         if (Double.isNaN(yProchain)) {
             lacher();
@@ -411,12 +431,22 @@ public class Competences {
         int precedente = Capteurs.GRIS, candidate = Capteurs.GRIS, vues = 0;
         int murVu = 0;
         boolean blancVu = false;
+        if (versCage) ligneBlanchePassee = false;
         indicesArret = "distance";
 
+        // Bouton (auContact) : il ne compte que s'il a d'abord ete relache, et apres
+        // la moitie du trajet (au depart, la pince fermee peut l'enfoncer).
+        double x0 = dep.getPose().getX(), y0 = dep.getPose().getY();
+        boolean boutonRelache = false;
         dep.avancer(d, true);
         while (dep.enMouvement()) {
             ArretUrgence.verifier();
-            if (auContact && capteurs.estTouche()) { dep.arreter(); return CONTACT; }
+            if (auContact) {
+                boolean touche = capteurs.estTouche();
+                if (!touche) boutonRelache = true;
+                double fait = Math.hypot(dep.getPose().getX() - x0, dep.getPose().getY() - y0);
+                if (touche && boutonRelache && fait >= d / 2) { dep.arreter(); return CONTACT; }
+            }
             if (surveillerPalet && !capteurs.estTouche()) { dep.arreter(); return PALET_PERDU; }
 
             double x = dep.getPose().getX();
@@ -426,11 +456,13 @@ public class Competences {
             if (c == Capteurs.NOIR && !Config.RECALAGE_NOIR) c = Capteurs.GRIS;  // ombres
             vues = (c == candidate) ? vues + 1 : 1;
             if (vues >= LECTURES_CONFIRMATION && c != precedente) {
-                precedente = c;
-                if (c != Capteurs.GRIS) {
-                    recaler(c);
-                    if (versCage && c == Capteurs.BLANC && x > X_ZONE_ADVERSE) blancVu = true;
+                // Ligne blanche adverse : vue, puis depassee (on repasse sur autre chose)
+                if (versCage && x > X_ZONE_ADVERSE) {
+                    if (c == Capteurs.BLANC) blancVu = true;
+                    else if (precedente == Capteurs.BLANC && c == Capteurs.GRIS) ligneBlanchePassee = true;
                 }
+                precedente = c;
+                if (c != Capteurs.GRIS) recaler(c);
             }
             candidate = c;
 
@@ -476,6 +508,47 @@ public class Competences {
         return Math.sin(milieu) * (LIGNE_Y_NOIRE - dep.getPose().getY());
     }
 
+    /** Pendant le dernier trajet vers la cage : la ligne blanche a-t-elle ete vue PUIS depassee ? */
+    private boolean ligneBlanchePassee = false;
+    /** Pour passer la ligne blanche : limite de securite (cm), le robot s'arrete bien avant (ligne ou mur). */
+    static final double PASSER_BLANC_MAX = 150;
+    /** Pour passer la ligne blanche : jamais plus pres du mur que ca (cm, ultrasons, 3 lectures). */
+    static final double MUR_MIN_CM = 10;
+
+    /**
+     * PASSER LA LIGNE BLANCHE (securite avant de lacher) : tant que la ligne
+     * blanche n'a pas ete vue PUIS depassee, on CONTINUE d'avancer dans la cage :
+     * le capteur de couleur voit le BLANC (3 lectures) -> puis le GRIS (3
+     * lectures) -> stop. Le capteur de couleur est derriere le palet : s'il a
+     * passe la ligne, le palet aussi.
+     * Seule autre raison de s'arreter : le mur a moins de MUR_MIN_CM (3 lectures).
+     */
+    private void passerLaLigneBlanche() {
+        LCD.drawString("Passer le blanc ", 0, 2);
+        int blancs = 0, gris = 0, murs = 0;
+        boolean blancVu = false, passee = false;
+        dep.avancer(PASSER_BLANC_MAX, true);
+        while (dep.enMouvement()) {
+            ArretUrgence.verifier();
+            int c = capteurs.couleurSol();
+            if (c == Capteurs.BLANC) {
+                gris = 0;
+                if (++blancs >= LECTURES_CONFIRMATION) blancVu = true;
+            } else {
+                blancs = 0;
+                if (blancVu && c == Capteurs.GRIS && ++gris >= LECTURES_CONFIRMATION) {
+                    passee = true;                      // blanc puis gris : ligne passee
+                    break;
+                }
+            }
+            murs = (capteurs.distanceCm() < MUR_MIN_CM) ? murs + 1 : 0;
+            if (murs >= LECTURES_CONFIRMATION) break;   // mur vraiment trop pres
+            Delay.msDelay(10);
+        }
+        dep.arreter();
+        LCD.drawString(passee ? "Blanc passe     " : "Blanc: arret mur", 0, 2);
+    }
+
     /**
      * LACHER ET RECULER UN PEU : ouvrir la pince -> reculer de RECUL_COURT
      * (juste de quoi faire le demi-tour) -> fermer la pince.
@@ -485,50 +558,6 @@ public class Competences {
         pince.ouvrir();
         dep.reculer(RECUL_COURT);
         pince.fermer();
-    }
-
-    /** Mur le plus proche : on ne s'en sert que s'il est a moins de ca du centre du robot (cm). */
-    static final double MUR_PROCHE_MAX = 120;
-    /** Balayage du mur proche : +/- ca (deg). */
-    static final double AMPLITUDE_MUR_PROCHE = 40;
-    /** Correction de cap maximale acceptee sur le mur proche (deg). */
-    static final double CAP_MUR_PROCHE_MAX = 35;
-    /** Ecart accepte entre la distance du mur lue et celle attendue (cm). */
-    static final double ECART_MUR_PROCHE_MAX = 25;
-
-    /**
-     * REPERE : RECALER LE CAP SUR LE MUR LE PLUS PROCHE. Un mur est droit : la
-     * direction ou il est le plus proche lui est PERPENDICULAIRE, et on connait
-     * le cap de cette perpendiculaire (mur de droite -90, de gauche 90, cage
-     * adverse 0, notre cage 180). Donc :
-     * choisir le mur le plus proche (d'apres la position) -> se tourner vers lui
-     * -> balayage +/- AMPLITUDE_MUR_PROCHE -> direction du plus proche = la
-     * perpendiculaire -> corriger le cap -> le robot est face au mur, bien droit.
-     * Securites : mur trop loin, distance lue incoherente, ou correction trop
-     * grande -> on ne corrige rien.
-     */
-    private void recalerCapSurMurProche() {
-        Pose p = dep.getPose();
-        double[][] murs = {            // {cap de la perpendiculaire, distance au mur}
-            {-90, p.getY()}, {90, 200 - p.getY()},
-            {Config.CAP_CAGE_ADVERSE, 300 - p.getX()}, {Config.CAP_CAGE_PERSO, p.getX()}
-        };
-        double[] mur = murs[0];
-        for (double[] m : murs) if (m[1] < mur[1]) mur = m;
-        if (mur[1] > MUR_PROCHE_MAX) return;
-
-        orienter(mur[0]);
-        double[] vu = attrapeur.angleMurDevant(AMPLITUDE_MUR_PROCHE);
-        if (vu == null) return;
-        double attendu = mur[1] - Config.DIST_CENTRE_CAPTEUR_US;
-        if (Math.abs(vu[1] - attendu) > ECART_MUR_PROCHE_MAX || Math.abs(vu[0]) > CAP_MUR_PROCHE_MAX) {
-            LCD.drawString("Repere refuse", 0, 2);
-            return;
-        }
-        p = dep.getPose();
-        dep.definirPose(p.getX(), p.getY(), mur[0] - vu[0]);
-        dep.tourner(vu[0]);                           // face au mur, bien droit
-        LCD.drawString("Repere ok " + Math.round(vu[0]), 0, 2);
     }
 
     /**
@@ -695,7 +724,17 @@ public class Competences {
 
     /** Le couloir le plus proche de y. */
     static double couloirPour(double y) {
-        return (Math.abs(y - COULOIRS[0]) <= Math.abs(y - COULOIRS[1])) ? COULOIRS[0] : COULOIRS[1];
+        // Le couloir le plus proche ; a egalite, celui cote MUR (rangees 50 et 150 :
+        // on passe entre le mur et les palets, pas au milieu du terrain)
+        double meilleur = COULOIRS[0];
+        for (double c : COULOIRS) {
+            double ecart = Math.abs(y - c), ecartMeilleur = Math.abs(y - meilleur);
+            if (ecart < ecartMeilleur
+                    || (ecart == ecartMeilleur && Math.abs(c - 100) > Math.abs(meilleur - 100))) {
+                meilleur = c;
+            }
+        }
+        return meilleur;
     }
 
     private static double plusProche(double v, double[] valeurs) {
