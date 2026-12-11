@@ -87,7 +87,8 @@ TU-03 Distance (ultrasons)┤             TI-02 Palet près d'un robot├──�
 TU-04 Bouton ────────────┤                                        │     TF-02 Compétition
 TU-05 Couleurs du sol ───┼──────────►  TI-03 Recalage couleurs ───┘
 TU-06 Retard ultrasons ──┤
-TU-07 Scan 360 ──────────┘
+TU-07 Scan 360 ──────────┤
+TU-08 Pince ─────────────┘
 ```
 
 | Identifiant | Test | Niveau | Fait |
@@ -99,6 +100,7 @@ TU-07 Scan 360 ──────────┘
 | TU-05 | Couleurs du sol | Unitaire | Oui |
 | TU-06 | Retard du capteur à ultrasons | Unitaire | Oui |
 | TU-07 | Scan 360 | Unitaire | Oui |
+| TU-08 | Pince | Unitaire | Oui |
 | TI-01 | Chercher et saisir un palet | Intégration | Oui |
 | TI-02 | Palet à côté d'un robot adverse | Intégration | Oui |
 | TI-03 | Recalage sur les lignes de couleur | Intégration | Oui |
@@ -197,6 +199,19 @@ TU-07 Scan 360 ──────────┘
   - Sortie : `scan.csv` (profil de chaque scan) quand `DEBUG_SCAN = true`.
 - **Résultat** : validé. Le scan 360 sert de dernier recours en qualification et en match, quand le palet prévu n'est pas trouvé.
 
+### TU-08 — Pince
+
+- **Description** : vérifier que la pince s'ouvre assez pour laisser passer un palet et se ferme dessus. Classes testées : `Pince` (`ouvrir`, `fermer`), `ReglagePince`.
+- **Contraintes** : la pince doit être **fermée au lancement du programme**, car sa position de départ devient le zéro.
+- **Dépendances** : aucune.
+- **Procédure** :
+  1. Menu `Main` → « Reglage pince » : GAUCHE ouvre de 30°, DROITE ferme de 30°, ENTRÉE affiche l'angle atteint.
+  2. Ouvrir jusqu'à l'ouverture voulue et noter l'angle.
+  3. Menu `Main` → « Ouvrir pince », puis « Fermer pince », palet en place.
+  - Résultat attendu : la pince s'ouvre en grand, puis se referme et tient le palet.
+- **Résultat** : validé. Angle retenu : `ANGLE_PINCE_OUVERTE = 1100`°. Avant chaque match, la pince était remise en position fermée, à la main ou depuis la brique EV3.
+- **Remarque** : un réglage automatique de la pince (fermeture jusqu'à la butée) a été essayé, puis abandonné car il créait plus de problèmes qu'il n'en réglait (voir annexe des essais, n° 6).
+
 ---
 
 ## 8. Tests d'intégration
@@ -205,7 +220,7 @@ TU-07 Scan 360 ──────────┘
 
 - **Description** : vérifier que le scan, les déplacements et la pince travaillent ensemble. Classes : `Attrapeur`, `Deplacement`, `Pince`, `Capteurs`.
 - **Contraintes** : un palet posé devant le robot, à une distance comprise dans [32 ; 70] cm.
-- **Dépendances** : TU-01 à TU-07.
+- **Dépendances** : TU-01 à TU-08.
 - **Procédure** : menu `Main` → « Chercher palet ». Le robot fait un scan complet → se tourne vers le palet le plus proche → ouvre la pince → avance → ferme la pince.
   - Résultat attendu : le palet est dans la pince.
 - **Résultat** : validé.
@@ -258,7 +273,7 @@ TU-07 Scan 360 ──────────┘
 | --- | --- | --- |
 | 1. Déplacement | TU-01, TU-02, TI-03 | Fait. Dérive non corrigée. |
 | 2. Détection | TU-03, TU-05, TU-06, TU-07, TI-02 | Fait. |
-| 3. Saisie des palets | TU-04, TI-01 | Fait. |
+| 3. Saisie des palets | TU-04, TU-08, TI-01 | Fait. |
 | 4. Transport des palets | TF-01 | Fait. |
 | 5. Dépôt des palets | TF-01 | Fait. |
 | 6. Gestion de la stratégie | TF-01, TF-02 | Fait pour la qualification. Insuffisant en match (pas de départ au centre, pas de reprise). |
