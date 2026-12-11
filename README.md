@@ -28,7 +28,8 @@ Projet-IA/
 ├── src/
 │   └── robot/                 ← les 18 classes finales
 └── doc/
-    ├── CahierDesCharges.pdf
+    ├── CahierDesCharges.md    ← version finale
+    ├── CahierDesCharges.pdf   ← version 1 (21 sept.)
     ├── PlanDeDeveloppement.md
     ├── PlanDeTests.md
     ├── tests/

@@ -54,7 +54,7 @@ Les mesures du robot sont enregistrées dans des fichiers CSV sur la brique (`re
 
 | Document | Emplacement |
 | --- | --- |
-| Cahier des charges | `doc/CahierDesCharges.pdf` |
+| Cahier des charges | `doc/CahierDesCharges.md` (version 1 : `doc/CahierDesCharges.pdf`) |
 | Documentation interne | `README.md` (racine du dépôt) |
 | Essais abandonnés | `doc/annexes/essais/README.md` |
 | Règlement de la compétition | page du projet sur le site du cours |
