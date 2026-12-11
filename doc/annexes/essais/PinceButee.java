@@ -22,7 +22,7 @@ import lejos.utility.Delay;
  *
  * Si la pince utilise un grand moteur, remplacer par EV3LargeRegulatedMotor.
  */
-public class Pince {
+public class PinceButee {
 
     /** Marge de securite entre la butee d'ouverture et la position utilisee. */
     static final int MARGE_BUTEE = 40;
@@ -30,7 +30,7 @@ public class Pince {
     private final RegulatedMotor moteur;
     private boolean ouverte = false;
 
-    public Pince() {
+    public PinceButee() {
         moteur = new EV3MediumRegulatedMotor(Config.PORT_PINCE);
         moteur.setSpeed(Config.VITESSE_PINCE);
         // Aucun mouvement ici : la position de depart devient le zero provisoire.
@@ -50,31 +50,24 @@ public class Pince {
      * la meme maniere et le moteur s'arrete en serrant le palet.
      */
     public void fermer() {
-        // Meme angle que l'ouverture, en sens inverse : retour a 0
-        // (= position de la pince au lancement du programme).
-        allerA(0);
+        pousserJusquaButee(false);
+        moteur.resetTachoCount();   // cette position devient le zero = FERMEE
         ouverte = false;
     }
 
     /**
-     * Ouvre la pince a l'angle Config.ANGLE_PINCE_OUVERTE, sans chercher la
-     * butee et sans detection de blocage.
+     * Ouvre la pince au maximum, jusqu'a la butee mecanique, puis se replie
+     * d'une marge pour ne pas rester appuyee dessus.
      *
-     * A appeler pince FERMEE : l'angle est compte depuis le zero. Lancee
-     * pince deja ouverte apres un redemarrage, elle forcerait sur la butee
-     * d'ouverture pendant DELAI_PINCE_MS.
+     * Comme fermer(), peut etre appelee autant de fois que voulu : l'ouverture
+     * ne vise pas une position memorisee, elle va toujours jusqu'ou la
+     * mecanique le permet. C'est la detection d'arret qui protege le
+     * mecanisme, pas une limite en degres.
      */
     public void ouvrir() {
-        // Aucune verification : on va directement a l'angle de Config,
-        // compte depuis le zero (= pince fermee). Seule securite : allerA
-        // coupe le moteur au bout de Config.DELAI_PINCE_MS.
-        allerA(Config.ANGLE_PINCE_OUVERTE);
-        ouverte = true;
-    }
-
-    /** Lance l'ouverture et rend la main tout de suite (le robot peut avancer). */
-    public void ouvrirSansAttendre() {
-        moteur.rotateTo(Config.ANGLE_PINCE_OUVERTE, true);
+        int butee = pousserJusquaButee(true);
+        int cible = (butee >= 0) ? butee - MARGE_BUTEE : butee + MARGE_BUTEE;
+        allerA(cible);
         ouverte = true;
     }
 
@@ -140,10 +133,6 @@ public class Pince {
         } else {
             moteur.backward();
         }
-
-        // On laisse au moteur le temps de demarrer : une pince coincee contre
-        // une butee met plus de 150 ms a se decoller, et etait prise pour bloquee.
-        Delay.msDelay(500);
 
         // On avance tant que le compteur bouge ; quand il se fige, on est en butee
         int precedent = moteur.getTachoCount();
