@@ -61,7 +61,7 @@ Les dates viennent de l'historique GitHub quand elles y figurent.
 
 **Ce que ça faisait** : seul le premier palet est scanné. Ensuite, tous les trajets sont calculés sur la carte, sans aucun capteur. Pour chaque palet : longer le couloir → se tourner vers le palet → ouvrir la pince → avancer → fermer → rejoindre le couloir en diagonale → rouler jusqu'à l'en-but → lâcher → reculer → demi-tour.
 
-**Pourquoi abandonné** : le robot dérive. Sans capteur, l'erreur s'accumule à chaque trajet et les palets sont manqués. Le professeur nous a aussi conseillé de nous appuyer d'abord sur la vue (ultrasons). Il valorise l'usage des capteurs plutôt qu'un programme codé en dur.
+**Pourquoi abandonné** : le robot ne roule pas droit, il dérive. Sans capteur, l'erreur s'accumule à chaque trajet et les palets sont manqués. Nous n'avons gardé « en dur » que le premier palet : il est juste devant, le robot va tout droit pour l'attraper, puis passe par un couloir pour marquer. Le professeur nous a aussi conseillé de nous appuyer d'abord sur la vue (ultrasons). Il valorise l'usage des capteurs plutôt qu'un programme codé en dur.
 
 **Ce qui en reste** : les couloirs, la diagonale vers un couloir et l'ordre des palets, repris dans `Competences` et `QualifCapteurs`.
 

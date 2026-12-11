@@ -29,6 +29,7 @@ Projet-IA/
 │   └── robot/                 ← les 18 classes finales
 └── doc/
     ├── CahierDesCharges.pdf
+    ├── PlanDeTests.md
     ├── tests/
     │   └── retard.csv         ← mesures du retard des ultrasons
     └── annexes/
