@@ -4,7 +4,7 @@ Ce dossier rassemble le code que nous avons écrit puis retiré du programme fin
 
 - Ce code **n'est pas compilé** avec le robot. Il est gardé pour montrer le travail fait et expliquer nos choix.
 - Le code de référence reste `PROJECT@IA/src/robot`.
-- Deux classes ont été renommées pour ne pas être confondues avec les classes finales : `Attrapeur` → `AttrapeurParPaliers`, `Pince` → `PinceButee`. Le reste du code est d'origine.
+- La classe `Attrapeur` d'origine a été renommée `AttrapeurParPaliers` pour ne pas être confondue avec la classe finale. Le reste du code est d'origine.
 - Certains essais dépendent d'anciennes versions des autres classes. Ils ne compilent donc plus tels quels.
 
 ## Récapitulatif
@@ -16,7 +16,7 @@ Ce dossier rassemble le code que nous avons écrit puis retiré du programme fin
 | 3 | Scan piloté depuis le PC | `Scanner.java` | octobre | compris dans les 8 à 12 h du scan |
 | 4 | Qualif « en brut » (carte seule) | `Qualif.java`, `QualifDroite.java` | novembre | presque rien : jamais mise en œuvre |
 | 5 | Approche du palet par paliers | `AttrapeurParPaliers.java` | novembre | 2 h |
-| 6 | Réglage automatique de la pince | `PinceButee.java` | novembre | 6 h (2 h pour l'écrire, 4 h de réparation sans succès) |
+| 6 | Réglage automatique de la pince | aucun (supprimé) | novembre | 6 h (2 h pour l'écrire, 4 h de réparation sans succès) |
 | 7 | Match avec départ au centre | `Match.java`, `MatchCentre.java`, `VerifMatch.java` | début déc. | 2 h |
 | 8 | Classes rangées en sous-dossiers | pas de code gardé | 27 nov. – 1er déc. | 2 h |
 | 9 | Essais sans fichier gardé | — | nov. – déc. | 1 h pour la dérive, le reste non chiffré |
@@ -81,19 +81,15 @@ Les dates viennent de l'historique GitHub quand elles y figurent.
 
 ## 6. Réglage automatique de la pince
 
-**Fichier** : `PinceButee.java` (classe `Pince` d'origine).
+**Fichier** : aucun, le code a été supprimé.
 
-**Ce que ça faisait** :
-- **fermer** : pousser lentement jusqu'à la butée → s'arrêter quand le compteur du moteur ne bouge plus → reposer le zéro à cet endroit ;
-- **ouvrir** : pousser jusqu'à la butée d'ouverture → revenir de 40° pour ne pas forcer dessus.
+**Ce que ça faisait** : la pince devait se refermer en poussant jusqu'à sa butée, pour se recaler toute seule, quelle que soit sa position au lancement.
 
-L'idée : la pince se recale toute seule, quelle que soit sa position au lancement.
+**Pourquoi abandonné** : l'essai devait régler un problème de pince, mais il en a créé d'autres. Après 2 h pour l'écrire et 4 h à essayer de le réparer, nous sommes revenus à la version simple. Un petit extrait de l'idée est dans `../code-non-utilise.md`.
 
-**Pourquoi abandonné** : cet essai devait régler un problème de pince. Il ne l'a pas réglé et en a créé d'autres. Par exemple, une pince coincée contre la butée mettait plus de 150 ms à repartir et était prise pour bloquée. Après 2 h pour l'écrire et 4 h à essayer de le réparer, nous sommes revenus à la version simple.
+**Ce que nous en retenons** : il faut toujours faire au plus simple.
 
-**Ce que nous en retenons** : il faut toujours faire au plus simple. Trop de complexité sur une fonction qui n'en avait pas besoin nous a coûté du temps qui aurait été plus utile ailleurs.
-
-**Ce qui en reste** : dans la `Pince` finale, `mesurerOuvertureMax()` (jamais appelée) et la constante `MARGE_BUTEE`. La pince finale va simplement à des positions fixes, avec le zéro pris au lancement (pince fermée).
+**Ce qui en reste** : rien. La pince finale va à des positions fixes, avec le zéro pris au lancement (pince fermée).
 
 ## 7. Match avec départ au centre
 

@@ -35,7 +35,8 @@ Projet-IA/
     ├── tests/
     │   └── retard.csv         ← mesures du retard des ultrasons
     └── annexes/
-        └── essais/            ← code des essais abandonnés, avec leur README
+        ├── essais/            ← code des essais abandonnés, avec leur README
+        └── code-non-utilise.md ← méthodes jamais appelées, retirées du code
 ```
 
 | Emplacement | Contenu |
@@ -43,6 +44,7 @@ Projet-IA/
 | `src/robot/` | **Code final** : les 18 classes Java du package `robot`, plus `scan360.csv` (fichier de `RecepteurScan`, en-tête seul). |
 | `doc/` | Tous les documents du projet. |
 | `doc/annexes/essais/` | Code écrit puis retiré du programme final. Il n'est pas compilé. |
+| `doc/annexes/code-non-utilise.md` | Méthodes qui n'étaient appelées nulle part, retirées lors du nettoyage. |
 | `.project`, `.classpath`, `.settings/` | Fichiers du projet Eclipse « Projet IA ». |
 
 Les anciennes versions du code, les fichiers compilés (`.jar`, `.class`) et l'ancien dossier `PROJECT@IA/` ont été retirés le 9 décembre. Ils restent dans l'historique Git.
@@ -206,13 +208,12 @@ Toutes les classes sont dans le package `robot`.
 #### `Pince`
 
 - **À quoi elle sert** : ouvrir et fermer la pince (moteur moyen).
-- **Travaille avec** : `Config` (`PORT_PINCE`, `ANGLE_PINCE_OUVERTE`, `VITESSE_PINCE`, `DELAI_PINCE_MS`, `DELAI_CALIBRAGE_MS`).
+- **Travaille avec** : `Config` (`PORT_PINCE`, `ANGLE_PINCE_OUVERTE`, `VITESSE_PINCE`, `DELAI_PINCE_MS`).
 - **Méthodes principales** :
   - `ouvrir()` : va à `ANGLE_PINCE_OUVERTE` (1100°), coupé au bout de `DELAI_PINCE_MS`.
   - `fermer()` : retourne à la position 0, c'est-à-dire la position de la pince au lancement du programme.
   - `tourner(degres)` : petit mouvement pour `ReglagePince`.
   - `position()`, `estOuverte()`.
-- **Constante** : `MARGE_BUTEE = 40`.
 
 #### `Scan360`
 
@@ -240,7 +241,7 @@ Toutes les classes sont dans le package `robot`.
 - **Travaille avec** : toutes les classes.
 - **Ports** : roue gauche C, roue droite A, pince D, ultrasons S1, toucher S3, couleur S4.
 - **Châssis et vitesses** : `DIAMETRE_ROUE = 5.6` cm, `DEMI_ECART_ROUES = 6.1` cm, `INVERSER_MOTEURS = false`, `VITESSE_LINEAIRE = 20` cm/s, `VITESSE_ANGULAIRE = 110`°/s, `VITESSE_SCAN = 45`°/s.
-- **Pince** : `ANGLE_PINCE_OUVERTE = 1100`, `VITESSE_PINCE = 900`, `DELAI_PINCE_MS = 2000`, `DELAI_CALIBRAGE_MS = 3000`.
+- **Pince** : `ANGLE_PINCE_OUVERTE = 1100`, `VITESSE_PINCE = 900`, `DELAI_PINCE_MS = 2000`.
 - **Scan** : `RETARD_ULTRASONS_MS = 244`, `PORTEE_MAX_ULTRASONS = 190`, scan large (`SCAN_TOUR_PAS = 5`, `SCAN_TOUR_VITESSE = 45`), scan de visée (`SCAN_VISEE_AMPLITUDE = 30`, `SCAN_VISEE_PAS = 3`, `SCAN_VISEE_VITESSE = 30`), `PAS_MESURE_SCAN = 10`.
 - **Reconnaissance d'un palet (intervalles)** :
 
@@ -461,12 +462,11 @@ La qualif se joue sur un terrain prévisible : palets à leur place, pas d'adver
 Ces points sont flous ou contradictoires dans le code. Ils sont listés ici au lieu d'être devinés.
 
 1. **Droite et gauche.** `Config` et le commentaire de `QualifCapteurs.jouer` disent « Y = 50 = droite, 150 = gauche ». Les classes de lancement et `Main` passent 150 pour la droite, avec le commentaire « carte en miroir sur ce robot ». La cause n'est pas écrite dans le code.
-2. **Fermeture de la pince.** Le commentaire de `Pince` dit que la fermeture pousse jusqu'à la butée et repose le zéro. Le code de `fermer()` retourne simplement à la position 0 du lancement.
-3. **Saisie au contact.** Le commentaire en tête d'`Attrapeur` parle d'une avance « jusqu'au contact (capteur tactile) ». Avec `UTILISER_BOUTON = false`, le robot avance de la distance mesurée ; le bouton ne sert qu'à s'arrêter plus tôt.
-4. **Réglages de `Scan360`.** Son commentaire cite `VITESSE_SCAN` et `PAS_MESURE_SCAN`. `balayerTout()` utilise en fait `SCAN_TOUR_VITESSE` et `SCAN_TOUR_PAS`.
-5. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
-6. **Réglages de `Config` jamais utilisés** : `SAUT_SEGMENT`, `DISTANCE_OBSTACLE`, `AMPLITUDE_REVISEE`, `X_LIGNE_ADVERSE`, `MUR_FOND_CM`, `AVANCE_APRES_LIGNE`, `DISTANCE_VISEE`, `ZONE_PALET_CM`.
-7. **Méthodes jamais appelées** : `Deplacement.allerVersPoint`, `avancerContinu`, `vitesseScan` ; `Pince.ouvrirSansAttendre`, `calibrer`, `mesurerOuvertureMax` ; `Attrapeur.attraperDevant` (deux versions) ; `ArretUrgence.estDemande` ; `Competences.marquer()` sans paramètre.
-8. **`RecepteurScan`.** Aucune classe du robot ne lui envoie de données.
-9. **`DEBUG_SCAN = true`** alors que son commentaire dit « Mettre false en match ».
-10. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
+2. **Saisie au contact.** Le commentaire en tête d'`Attrapeur` parle d'une avance « jusqu'au contact (capteur tactile) ». Avec `UTILISER_BOUTON = false`, le robot avance de la distance mesurée ; le bouton ne sert qu'à s'arrêter plus tôt.
+3. **Réglages de `Scan360`.** Son commentaire cite `VITESSE_SCAN` et `PAS_MESURE_SCAN`. `balayerTout()` utilise en fait `SCAN_TOUR_VITESSE` et `SCAN_TOUR_PAS`.
+4. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
+5. **Réglages de `Config` jamais utilisés** : `SAUT_SEGMENT`, `DISTANCE_OBSTACLE`, `AMPLITUDE_REVISEE`, `X_LIGNE_ADVERSE`, `MUR_FOND_CM`, `AVANCE_APRES_LIGNE`, `DISTANCE_VISEE`, `ZONE_PALET_CM`.
+6. **Méthodes jamais appelées** : `Attrapeur.attraperDevant` (deux versions) ; `Competences.marquer()` sans paramètre. Celles de `ArretUrgence`, `Pince` et `Deplacement` ont été retirées (voir `doc/annexes/code-non-utilise.md`).
+7. **`RecepteurScan`.** Aucune classe du robot ne lui envoie de données.
+8. **`DEBUG_SCAN = true`** alors que son commentaire dit « Mettre false en match ».
+9. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.

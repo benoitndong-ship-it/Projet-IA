@@ -46,7 +46,7 @@ public class Capteurs {
         return echToucher[0] > 0.5f;
     }
 
-    /** Valeurs R, G, B entre 0 et 1. */
+    /** Valeurs R, V, B entre 0 et 1. */
     public float[] rgb() {
         modeRGB.fetchSample(echRGB, 0);
         return echRGB.clone();
@@ -80,6 +80,7 @@ public class Capteurs {
             && c[2] >= i[4] && c[2] <= i[5];
     }
 
+    /** Libere les ports des capteurs (fin du programme). */
     public void fermer() {
         ultrasons.close();
         toucher.close();

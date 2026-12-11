@@ -35,7 +35,6 @@ public final class Config {
     public static final int ANGLE_PINCE_OUVERTE = 1100; // position moteur (deg) pince ouverte
     public static final int VITESSE_PINCE       = 900;  // deg/s
     public static final int DELAI_PINCE_MS      = 2000; // sécurité si le moteur force
-    public static final int DELAI_CALIBRAGE_MS = 3000;
 
     // ---------- Ultrasons et scan (utilisés par Attrapeur) ----------
     /** Portée max du capteur (cm) : "rien vu" (Infinity) est remplacé par cette valeur. */

@@ -279,6 +279,19 @@ TU-08 Pince ─────────────┘
 | 6. Gestion de la stratégie | TF-01, TF-02 | Fait pour la qualification. Insuffisant en match (pas de départ au centre, pas de reprise). |
 | 7. Fonctionnement autonome | TF-01, TF-02 | Fait. |
 
+### 9.4 Vérifications avant chaque match
+
+Avant chaque qualification et chaque match, nous refaisions rapidement quelques tests, à la main, avec le menu `Main` :
+
+1. **Branchements** : chaque câble bien enfoncé, sur le bon port (roues C et A, pince D, ultrasons S1, bouton S3, couleur S4).
+2. **Roues** : resserrées, sans jeu.
+3. **Rotation** : « Tourner 360 » → le robot revient dans sa direction de départ (TU-02).
+4. **Distance** : « Avancer 30cm » → le robot parcourt bien 30 cm (TU-01).
+5. **Scan** : « Scan 360 » avec des palets autour → les palets sont bien trouvés (TU-07).
+6. **Pince** : remise en position fermée avant de lancer le programme (TU-08).
+
+Un programme de vérification automatique avait été commencé, puis abandonné : ces contrôles étaient plus simples et plus sûrs à la main (voir l'annexe des essais, n° 7).
+
 ## 10. Tests non réalisés
 
 | Test | Pourquoi il manque |
@@ -286,7 +299,7 @@ TU-08 Pince ─────────────┘
 | Match d'entraînement contre un autre robot | Pas fait avant la compétition. C'est notre principal manque. |
 | Détection du robot adverse en mouvement | L'évitement est codé (arrêt, attente 2 s, contournement), mais n'a jamais été testé contre un robot qui bouge. Une idée n'a pas été faite : scanner un autre robot pour connaître sa « signature » aux ultrasons. |
 | Départ au centre et reprise après un temps mort | Aucun programme ne le permet dans la version finale. |
-| Contrôles avant match automatiques | Faits à la main. Le programme `VerifMatch` a été abandonné (voir annexe des essais). |
+| Contrôles avant match automatiques | Faits à la main (partie 9.4). Le programme `VerifMatch` a été abandonné (voir annexe des essais). |
 
 ## 11. Vérification de la documentation
 
