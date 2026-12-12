@@ -111,7 +111,7 @@ Les dates viennent de l'historique GitHub quand elles y figurent.
 
 **Avec le recul, c'était une erreur.** En match, après un temps mort, nous avons dû repartir du centre avec le programme « droite ». La carte du robot était décalée de 50 cm et il cherchait les palets au mauvais endroit. `MatchCentre` nous aurait sans doute aidés.
 
-**Ce qui en reste** : la carte des palets et leurs états (à prendre, marqué, absent, perdu), repris dans `QualifCapteurs`.
+**Ce qui en reste** : la carte des palets et leurs états (à prendre, marqué, absent), repris dans `QualifCapteurs`.
 
 ## 8. Classes rangées en sous-dossiers
 

@@ -355,9 +355,8 @@ public class Competences {
      * MUR_DEPOT_CM -> passer la ligne blanche -> lacher -> reculer.
      * Filet de securite : jamais au-dela de X_DEPOT_MAX (odometrie).
      * @param yProchain Y du palet suivant, ou NaN s'il n'y en a pas (recul + demi-tour)
-     * @return true
      */
-    public boolean marquer(double yProchain) {
+    public void marquer(double yProchain) {
         ArretUrgence.verifier();
         LCD.clear();
         LCD.drawString("Vers en-but", 0, 0);
@@ -401,7 +400,6 @@ public class Competences {
         } else {
             lacherEtReculerUnPeu();                  // le demi-tour se fera en scannant (allerChercher)
         }
-        return true;
     }
 
     // =====================================================================

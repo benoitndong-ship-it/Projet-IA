@@ -1,19 +1,17 @@
 package robot;
 
-import lejos.hardware.Button;
 import lejos.hardware.lcd.LCD;
 import lejos.robotics.navigation.Pose;
-import lejos.utility.Delay;
 
 /**
- * Qualification AVEC capteurs : UNE SEULE BOUCLE. A chaque tour, le robot
+ * Boucle de decision de la qualif et du match. A chaque tour, le robot
  * prend une seule decision, la premiere de cette liste qui s'applique :
  *
  *   1. ARRET      : temps fini (ou bouton central)  -> stop
  *   2. JE TIENS   : un palet dans la pince          -> le marquer
  *   3. JE CHERCHE : choisir le palet suivant         -> aller le chercher
- *                   (s'approcher -> scan en tournant -> sinon bonne distance
- *                    + scan de visee -> saisie)
+ *                   (s'approcher -> scan en tournant -> sinon petits pas,
+ *                    puis scan 360 -> saisie)
  *
  * QUEL PALET ? L'ordre du dessin sert de guide :
  *
@@ -24,10 +22,10 @@ import lejos.utility.Delay;
  *        notre cage        (depart sur le R de droite, sous le 1)
  *
  * Au premier PROBLEME, on passe au palet restant LE PLUS PROCHE du robot,
- * jusqu'a la fin. Un probleme, c'est : palet pas vu, depot sans voir le mur,
- * palet perdu en route.
+ * jusqu'a la fin. Un probleme, c'est : palet pas vu, ou depot sans voir le mur.
  *
  * PAS D'ACHARNEMENT : ECHECS_MAX echecs sur un palet -> il est raye (absent).
+ * En match, un palet pas vu est raye tout de suite (pris par l'adversaire).
  *
  * Journal : chaque etape va dans journal.csv. Bouton central = arret d'urgence.
  */
@@ -56,8 +54,8 @@ public class QualifCapteurs {
     /** Echecs sur un meme palet avant de le rayer. */
     static final int ECHECS_MAX = 2;
 
-    static final int A_PRENDRE = 0, MARQUE = 1, ABSENT = 2, PERDU = 3;
-    static final char[] SYMBOLES = {'o', 'X', '.', '?'};
+    static final int A_PRENDRE = 0, MARQUE = 1, ABSENT = 2;
+    static final char[] SYMBOLES = {'o', 'X', '.'};
 
     private final Deplacement dep;
     private final Competences comp;
@@ -70,10 +68,6 @@ public class QualifCapteurs {
     private boolean probleme = false;
     private String raison = null;
 
-    public QualifCapteurs(Deplacement dep, Competences comp) {
-        this(dep, comp, ORDRE_DROITE, false);
-    }
-
     public QualifCapteurs(Deplacement dep, Competences comp, double[][] ordre, boolean match) {
         this.dep = dep;
         this.comp = comp;
@@ -84,7 +78,12 @@ public class QualifCapteurs {
         palets = new double[ordre.length][];
     }
 
-    /** @param yDepart 50 = droite (ordre du dessin), 150 = gauche (miroir) */
+    /**
+     * Joue jusqu'a la fin du temps ou des palets.
+     * @param yDepart Y du depart : 150 = R de droite, 50 = R de gauche (carte en
+     *        miroir sur ce robot). Les ordres sont ecrits pour Y = 50 et sont
+     *        retournes (Y -> 200 - Y) quand yDepart > 100.
+     */
     public void jouer(double yDepart) {
         long fin = System.currentTimeMillis() + Config.DUREE_MATCH_MS;
         boolean miroir = yDepart > 100;
@@ -143,16 +142,11 @@ public class QualifCapteurs {
         comp.definirObstacles(restants(n));
         int suivant = prochain(n);
         double ySuivant = (suivant >= 0) ? palets[suivant][1] : Double.NaN;
-        if (comp.marquer(ySuivant)) {
-            etat[n] = MARQUE;
-            marques++;
-            noter("palet " + (n + 1), "marque");
-            if (!comp.dernierDepotSurMur()) signaler("depot sans mur");
-        } else {
-            etat[n] = PERDU;
-            noter("palet " + (n + 1), "perdu");
-            signaler("palet perdu");
-        }
+        comp.marquer(ySuivant);
+        etat[n] = MARQUE;
+        marques++;
+        noter("palet " + (n + 1), "marque");
+        if (!comp.dernierDepotSurMur()) signaler("depot sans mur");
     }
 
     /**
@@ -224,15 +218,9 @@ public class QualifCapteurs {
     }
 
     /**
-     * false : la qualif demarre DES QUE le programme est lance depuis
-     * l'ordinateur (regle des qualifs). true : il affiche PRET et attend le
-     * bouton central.
-     */
-    static final boolean ATTENDRE_BOUTON = false;
-
-    /**
      * LANCEMENT DIRECT (programmes QualifCapteursDroite / Gauche) : tout
-     * preparer (moteurs, capteurs, premieres lectures) -> demarrer.
+     * preparer (moteurs, capteurs, premieres lectures) -> demarrer tout de suite
+     * (regle des qualifs : le programme part des qu'il est lance depuis l'ordinateur).
      */
     public static void lancer(String nom, double yDepart) {
         lancer(nom, yDepart, ORDRE_DROITE, false);
@@ -255,10 +243,6 @@ public class QualifCapteurs {
         }
         LCD.clear();
         LCD.drawString(nom, 0, 0);
-        if (ATTENDRE_BOUTON) {
-            LCD.drawString("PRET  Centre = GO", 0, 2);
-            while (!Button.ENTER.isDown()) Delay.msDelay(5);
-        }
         try {
             jouerAvecArret(dep, pince, capteurs, attrapeur, yDepart, ordre, match);
         } finally {
@@ -266,7 +250,7 @@ public class QualifCapteurs {
         }
     }
 
-    /** Lance la qualification avec l'arret d'urgence (bouton central). */
+    /** Lance la qualification avec l'arret d'urgence (bouton central). Utilise par Main. */
     public static void jouerAvecArret(Deplacement dep, Pince pince, Capteurs capteurs,
                                       Attrapeur attrapeur, double yDepart) {
         jouerAvecArret(dep, pince, capteurs, attrapeur, yDepart, ORDRE_DROITE, false);

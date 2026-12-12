@@ -120,10 +120,9 @@ Toutes les classes sont dans le package `robot`.
   - `ORDRE_DROITE` : ordre de la qualif, (90,50) → (210,50) → (210,100) → (210,150) → (150,150) → (150,100) → (150,50) → (90,100) → (90,150).
   - `ORDRE_MATCH` : ordre du match, palets 1, 2, 3 → 7, 6, 5 → 8, 9, 4 du même dessin.
   - `ECHECS_MAX = 2` : échecs sur un palet avant de le rayer (qualif).
-  - États `A_PRENDRE`, `MARQUE`, `ABSENT`, `PERDU`, affichés `o`, `X`, `.`, `?`.
-  - `ATTENDRE_BOUTON = false` : le programme démarre sans attendre d'appui.
+  - États `A_PRENDRE`, `MARQUE`, `ABSENT`, affichés `o`, `X`, `.`.
 - **Règles** :
-  - Un problème = palet pas vu, dépôt sans voir le mur, palet perdu en route. Après le premier, la boucle passe au palet restant le plus proche.
+  - Un problème = palet pas vu, ou dépôt sans voir le mur. Après le premier, la boucle passe au palet restant le plus proche.
   - En match, un palet pas vu est rayé tout de suite (pris par l'adversaire) et l'ordre est gardé.
   - Avec `yDepart > 100`, les Y de l'ordre sont pris en miroir (200 − Y).
 
@@ -416,7 +415,7 @@ Les classes « droite » passent Y = 150 et les classes « gauche » Y = 50. C'e
 ### Pendant l'exécution
 
 - **Bouton central** : arrêt d'urgence.
-- **Écran** : ligne 1, palet visé (« Dessin: 3 », « Plus proche: 5 », « Scan 360 ») ; ligne 2, nombre de palets marqués ; ligne 4, état des 9 palets (`o` à prendre, `X` marqué, `.` absent, `?` perdu) ; ligne 6, premier problème ; ligne 7, « Obstacle: attente » ou « Contournement ».
+- **Écran** : ligne 1, palet visé (« Dessin: 3 », « Plus proche: 5 », « Scan 360 ») ; ligne 2, nombre de palets marqués ; ligne 4, état des 9 palets (`o` à prendre, `X` marqué, `.` absent) ; ligne 6, premier problème ; ligne 7, « Obstacle: attente » ou « Contournement ».
 
 ### Récupérer les fichiers de la brique
 
@@ -443,7 +442,7 @@ La qualif se joue sur un terrain prévisible : palets à leur place, pas d'adver
 
 ### Limite constatée : la prise du palet n'est pas vérifiée
 
-Il arrivait que le robot croie avoir attrapé un palet alors qu'il l'avait manqué : il partait marquer avec la pince vide. Le programme ne peut pas s'en rendre compte, car le bouton ne confirme plus la prise (voir l'annexe des essais, « Évolution du bouton avant »). L'état « perdu » (`?` à l'écran) prévu dans `QualifCapteurs` n'est donc jamais utilisé.
+Il arrivait que le robot croie avoir attrapé un palet alors qu'il l'avait manqué : il partait marquer avec la pince vide. Le programme ne peut pas s'en rendre compte, car le bouton ne confirme plus la prise (voir l'annexe des essais, « Évolution du bouton avant »). L'état « perdu » (`?` à l'écran), prévu au départ dans `QualifCapteurs`, ne pouvait donc jamais servir : il a été retiré du code lors du nettoyage.
 
 ### Autres pistes
 
@@ -457,6 +456,4 @@ Il arrivait que le robot croie avoir attrapé un palet alors qu'il l'avait manqu
 
 Ces points sont flous ou contradictoires dans le code. Ils sont listés ici au lieu d'être devinés.
 
-1. **Droite et gauche.** Le commentaire de `QualifCapteurs.jouer` dit « Y = 50 = droite, 150 = gauche ». Sur ce robot, la carte est en miroir : départ à droite = Y 150 (corrigé dans `Config` et les lanceurs).
-2. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
-3. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
+1. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
