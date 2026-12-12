@@ -265,7 +265,7 @@ Toutes les classes sont dans le package `robot`.
 - **Saisie** : `OFFSET_CAPTEUR_PINCE = 5`, `UTILISER_BOUTON = false`, `MARGE_APPROCHE = 10`, `DISTANCE_REVISEE = 40`, `TOLERANCE_REVISEE = 0`, `REVISEES_MAX = 3`.
 - **Terrain** : `X_DEPART = 30`, `X_DEPOT_MAX = 280`, `OFFSET_CAPTEUR_COULEUR = 8`, `AVANCE_PALET_DEPART = 45`, `MUR_DEPOT_CM = 20`, `DIST_CENTRE_CAPTEUR_US = 10`, `CAP_CAGE_ADVERSE = 0`, `CAP_CAGE_PERSO = 180`.
 - **Match et sécurité** : `OBSTACLE_CM = 20`, `ATTENTE_OBSTACLE_MS = 2000`, `RECALAGE_CAP_MUR = true`, `DUREE_MATCH_MS = 290000` (4 min 50 s).
-- **Diagnostic** : `DEBUG_SCAN = true` (scan.csv), `JOURNAL = true` (journal.csv).
+- **Diagnostic** : `DEBUG_SCAN = true` (scan.csv : utilisé pour régler le scan, gardé en compétition pour l'historique), `JOURNAL = true` (journal.csv).
 - **Repère** : X va de notre mur (0) au mur adverse (300) ; palets aux croisements X = 90, 150, 210 et Y = 50, 100, 150.
 
 #### `ReglagePince`
@@ -445,7 +445,6 @@ La qualif se joue sur un terrain prévisible : palets à leur place, pas d'adver
 
 - Se situer avec ce qui ne bouge pas (murs, lignes de couleur), et ne pas compter sur la position prévue des palets en match : un palet décalé ou retiré en retard trompe le robot.
 - Vérifier chaque saisie : avec `UTILISER_BOUTON = false`, une pince fermée sur rien est comptée comme un palet tenu.
-- Mesurer les distances marquées « À MESURER » dans `Config`, en particulier `DIST_CENTRE_CAPTEUR_US`.
 - S'entraîner tôt en conditions de match : palets enlevés ou décalés, obstacle sur le chemin, relance depuis le centre.
 
 ---
@@ -454,10 +453,8 @@ La qualif se joue sur un terrain prévisible : palets à leur place, pas d'adver
 
 Ces points sont flous ou contradictoires dans le code. Ils sont listés ici au lieu d'être devinés.
 
-1. **Droite et gauche.** `Config` et le commentaire de `QualifCapteurs.jouer` disent « Y = 50 = droite, 150 = gauche ». Les classes de lancement et `Main` passent 150 pour la droite, avec le commentaire « carte en miroir sur ce robot ». La cause n'est pas écrite dans le code.
+1. **Droite et gauche.** Le commentaire de `QualifCapteurs.jouer` dit « Y = 50 = droite, 150 = gauche ». Sur ce robot, la carte est en miroir : départ à droite = Y 150 (corrigé dans `Config` et les lanceurs).
 2. **Saisie au contact.** Le commentaire en tête d'`Attrapeur` parle d'une avance « jusqu'au contact (capteur tactile) ». Avec `UTILISER_BOUTON = false`, le robot avance de la distance mesurée ; le bouton ne sert qu'à s'arrêter plus tôt.
 3. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
-4. **Réglages de `Config` jamais utilisés** : `SAUT_SEGMENT`, `DISTANCE_OBSTACLE`, `AMPLITUDE_REVISEE`, `X_LIGNE_ADVERSE`, `MUR_FOND_CM`, `AVANCE_APRES_LIGNE`, `DISTANCE_VISEE`, `ZONE_PALET_CM`.
-5. **Méthodes jamais appelées** : `Attrapeur.attraperDevant` (deux versions) ; `Competences.marquer()` sans paramètre. Celles de `ArretUrgence`, `Pince` et `Deplacement` ont été retirées (voir `doc/annexes/code-non-utilise.md`).
-6. **`DEBUG_SCAN = true`** alors que son commentaire dit « Mettre false en match ».
-7. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
+4. **Méthodes jamais appelées** : `Attrapeur.attraperDevant` (deux versions) ; `Competences.marquer()` sans paramètre. Celles de `ArretUrgence`, `Pince` et `Deplacement` ont été retirées (voir `doc/annexes/code-non-utilise.md`).
+5. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
