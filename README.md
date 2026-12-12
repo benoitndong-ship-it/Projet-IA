@@ -57,7 +57,7 @@ Les anciennes versions du code, les fichiers compilés (`.jar`, `.class`) et l'a
 2. Cloner le dépôt.
 3. Dans Eclipse : **File > Import > Existing Projects into Workspace**, puis choisir la **racine du dépôt** (c'est là que se trouve `.project`).
 4. Vérifier que la bibliothèque `LEJOS_EV3_LIBRARY_CONTAINER` est résolue dans le Build Path.
-5. Le dossier `src` est déclaré comme dossier source dans `.classpath`. Les classes compilées vont dans `bin/`, qui n'est pas envoyé sur GitHub (`.gitignore`).
+5. Le projet compile en **Java 7 (1.7)**, la version que fait tourner la brique avec leJOS 0.9.1 (réglé dans `.settings/` et `.classpath`). Le dossier `src` est déclaré comme dossier source dans `.classpath`. Les classes compilées vont dans `bin/`, qui n'est pas envoyé sur GitHub (`.gitignore`).
 
 Le plugin leJOS EV3 et une connexion à la brique (Wi-Fi, Bluetooth ou USB) sont nécessaires pour envoyer le programme.
 
@@ -454,6 +454,4 @@ Il arrivait que le robot croie avoir attrapé un palet alors qu'il l'avait manqu
 
 ## 8. Points à éclaircir
 
-Ces points sont flous ou contradictoires dans le code. Ils sont listés ici au lieu d'être devinés.
-
-1. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
+Aucun pour l'instant. Les contradictions relevées entre les commentaires et le code ont été corrigées lors du nettoyage du code, en décembre 2026.
