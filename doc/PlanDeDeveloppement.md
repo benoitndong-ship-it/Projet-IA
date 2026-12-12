@@ -108,7 +108,16 @@ Près d'un quart du temps total a servi à des essais abandonnés. Une partie é
 
 ## 7. Organisation de l'équipe
 
-*Partie à rédiger avec toute l'équipe : qui a fait quoi, et explication de la répartition des commits sur GitHub.*
+| Membre | Conception et idées | Code | Tests | GitHub et documents |
+| --- | --- | --- | --- | --- |
+| **Lala Aicha** | Stratégie de qualif et de match (ordre des palets, scan 360 en dernier recours) | Compétences et stratégie : `Competences`, `QualifCapteurs`, programmes de lancement. Essai d'envoi automatique du scan par Wi-Fi (`RecepteurScan`, annexe des essais n° 2) | Qualif complète, réglages sur le terrain | Documentation interne, plan de développement |
+| **Benoit Ndong** | Organisation des classes autour des grandes compétences | Déplacements et pince : `Deplacement`, `Pince`, `ReglagePince` | Déplacement, rotation, pince | Création et suivi du dépôt GitHub |
+| **Kondo Komlan François** | Détection des palets par le scan, recalage sur les couleurs | Scan et saisie : `Attrapeur`, `Scan360`, `TestRetard` | Retard des ultrasons, scan, couleurs | Rédaction principale du cahier des charges, début de la documentation, suivi du dépôt, repérage du code incohérent, plan de tests |
+| **Ilan Moussa** | Évitement du robot adverse, sécurité du robot | Capteurs et sécurité : `Capteurs`, `Config`, `ArretUrgence`, `Journal` | Capteurs, palet à côté d'un robot adverse | Rapport final |
+
+**Travail commun.** Le cahier des charges a été rédigé surtout par François, avec l'aide du groupe. Tous les membres ont participé aux séances, aux discussions sur la stratégie et aux essais sur le terrain. Les idées ont été discutées ensemble avant d'être codées.
+
+**Les commits sur GitHub.** La plupart des envois ont été faits depuis le compte de Lala (lgueye2006), parce que l'ordinateur d'Ilan n'avait pas accès à internet au fablab. Les commits ne reflètent donc pas la répartition réelle du travail. Le rangement du dépôt et la documentation finale ont été envoyés depuis le compte d'Ilan (Mackmoussv).
 
 ## 8. Annexe : travail non retenu dans le code final
 

@@ -185,7 +185,7 @@ Le déroulement réel, avec les heures passées, est dans `doc/PlanDeDeveloppeme
 
 Organisation prévue en septembre :
 - François et Benoit s'assurent du rendu sur GitHub et signalent le code mauvais ou incohérent.
-- Lala fait le lien avec le professeur quand nos ressources ne suffisent pas.
+- Les quatre membres échangent ensemble avec le professeur pendant les séances.
 - Ilan rédige le rapport final en parallèle.
 
 L'organisation réelle est décrite dans le plan de développement (partie « Organisation de l'équipe »).
@@ -200,6 +200,7 @@ L'organisation réelle est décrite dans le plan de développement (partie « Or
 | 7.2 Contraintes de délais | Partie complétée (elle était vide). |
 | 7.3 Contraintes matérielles | Ports du robot ajoutés. |
 | 8.1 Planification | La ligne « Plan de tests » recopiait le texte du développement : corrigée. |
+| 8.3 Organisation | « Lala fait le lien avec le professeur » remplacé : en pratique, les quatre membres échangeaient ensemble avec le professeur. |
 | Numérotation | Le numéro 3.2 apparaissait deux fois : corrigé. |
 | Nouvelles parties | Guide de lecture, maîtrise d'œuvre et d'ouvrage, concepts de base, glossaire, références. |
 
