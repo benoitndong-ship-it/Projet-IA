@@ -1,6 +1,6 @@
 # Code non utilisé retiré du programme final
 
-Ce code était dans les classes finales, mais n'était **appelé nulle part**. Nous l'avons retiré pour rendre le code plus lisible. Le fonctionnement du robot n'a pas changé.
+Ce code était dans les classes finales, mais n'était appelé nulle part. Nous l'avons retiré pour rendre le code plus lisible. Le fonctionnement du robot n'a pas changé.
 
 Il est gardé ici pour mémoire, avec ce qu'il faisait. Les essais abandonnés plus importants sont dans `essais/`.
 
