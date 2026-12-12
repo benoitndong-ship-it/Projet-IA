@@ -4,17 +4,12 @@ import lejos.hardware.Button;
 import lejos.hardware.lcd.LCD;
 
 /**
- * Reglage manuel de la pince, un appui = un petit pas.
- * Se lance depuis le menu de Main (entree "Reglage pince").
- *
- * Pas d'appui continu : chaque appui fait tourner la pince de PAS degres.
- *   GAUCHE : ouvrir d'un pas
- *   DROITE : fermer d'un pas
- *   ENTREE : afficher la position (valeur pour ANGLE_PINCE_OUVERTE)
+ * Reglage manuel de l'ouverture de la pince (menu de Main, "Reglage pince").
+ * Chaque appui fait tourner la pince de PAS degres :
+ *   GAUCHE : ouvrir   DROITE : fermer
+ *   ENTREE : afficher l'angle (valeur pour Config.ANGLE_PINCE_OUVERTE)
  *   ECHAP  : quitter
- *
- * Pour mesurer l'angle d'ouverture : quitter, lancer "Fermer pince" (pose le
- * zero), revenir ici, ouvrir pas a pas jusqu'a l'ouverture voulue, ENTREE.
+ * Lancer le programme pince fermee (zero), puis ouvrir pas a pas.
  */
 public class ReglagePince {
 

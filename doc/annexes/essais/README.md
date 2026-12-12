@@ -12,7 +12,7 @@ Ce dossier rassemble le code que nous avons écrit puis retiré du programme fin
 | N° | Essai | Fichiers | Période | Temps passé |
 | --- | --- | --- | --- | --- |
 | 1 | Affichage des capteurs sur le PC | `Graph.java`, `BarChart.java` | 28 sept. – 5 oct. | 2 à 3 h |
-| 2 | Scan 360 envoyé au PC par Wi-Fi | `Scan360.java`, `PcScanReceiver.java` | 28 oct. – 10 nov. | compris dans les 8 à 12 h du scan |
+| 2 | Scan 360 envoyé au PC par Wi-Fi | `Scan360.java`, `PcScanReceiver.java`, `RecepteurScan.java` | 28 oct. – 7 déc. | compris dans les 8 à 12 h du scan |
 | 3 | Scan piloté depuis le PC | `Scanner.java` | octobre | compris dans les 8 à 12 h du scan |
 | 4 | Qualif « en brut » (carte seule) | `Qualif.java`, `QualifDroite.java` | novembre | presque rien : jamais mise en œuvre |
 | 5 | Approche du palet par paliers | `AttrapeurParPaliers.java` | novembre | 2 h |
@@ -37,13 +37,20 @@ Les dates viennent de l'historique GitHub quand elles y figurent.
 
 ## 2. Scan 360 envoyé au PC par Wi-Fi
 
-**Fichiers** : `Scan360.java` (version du 28 oct.), `PcScanReceiver.java` (28 oct. – 10 nov.).
+**Fichiers** : `Scan360.java` (version du 28 oct.), `PcScanReceiver.java` (28 oct. – 10 nov.), `RecepteurScan.java` (16 nov. – 7 déc.).
 
-**Ce que ça faisait** : lancer `PcScanReceiver` sur le PC → lancer `Scan360` sur la brique → le robot tourne de 360° par pas de 10° → il envoie chaque mesure au PC (port 5555) → le PC les enregistre dans un fichier CSV.
+**Qui** : essai mené par Lala Aicha.
 
-**Pourquoi abandonné** : c'était un outil d'analyse. Il a servi à mettre au point le scan (8 à 12 h de travail au total sur le scan, toutes versions comprises). Ensuite, le robot a écrit ses mesures directement sur la brique (`scan.csv`), sans dépendre du Wi-Fi.
+**Ce que ça devait faire** : envoyer automatiquement chaque scan du robot vers l'ordinateur, pour l'analyser sans manipulation. Lancer le récepteur sur le PC → lancer le scan sur la brique → le robot tourne de 360° par pas de 10° → il envoie chaque mesure au PC par Wi-Fi (port 5555) → le PC les ajoute à un fichier CSV.
 
-**Ce qui en reste** : `RecepteurScan` dans le code final, qui fait le même travail côté PC. Aucune classe du robot ne lui envoie plus de données.
+**Ce qui s'est passé** :
+- 28 octobre : première version. `Scan360` (sur la brique) envoie les mesures, `PcScanReceiver` (sur le PC) les reçoit. L'adresse du PC est écrite en dur dans le code, avec une valeur d'exemple à remplacer.
+- 10 novembre : `PcScanReceiver` est supprimé.
+- 16 novembre : `RecepteurScan` le remplace côté PC. Mais à partir de cette date, le scan du robot n'envoie plus rien : les deux côtés n'ont plus jamais été reliés.
+
+**Pourquoi abandonné** : l'envoi automatique devait simplifier l'analyse du scan. Nous n'avons pas réussi à le faire marcher, et nous y avons perdu du temps. À la place, le robot écrit ses mesures dans `scan.csv` sur la brique, et nous allions chercher ce fichier depuis l'ordinateur. C'était plus simple et ça marchait. `RecepteurScan` est resté dans le code final sans servir ; il a été retiré lors du nettoyage.
+
+**Ce qui en reste** : le fichier `scan.csv` écrit par `Attrapeur` quand `Config.DEBUG_SCAN` est vrai.
 
 ## 3. Scan piloté depuis le PC
 

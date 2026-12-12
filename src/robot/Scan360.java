@@ -7,20 +7,10 @@ import java.util.Comparator;
 import lejos.hardware.lcd.LCD;
 
 /**
- * Scan 360 de test, lance depuis le menu de Main (entree "Scan 360").
- *
- * Utilise EXACTEMENT le meme scan que le match (Attrapeur.balayerTout), donc
- * tous les reglages viennent de Config :
- *  - rotation continue a Config.VITESSE_SCAN,
- *  - une mesure tous les Config.PAS_MESURE_SCAN degres,
- *  - angles corriges du retard Config.RETARD_ULTRASONS_MS,
- *  - palets reconnus avec les intervalles DISTANCE_MIN/MAX_PALET, LARGEUR_MIN/MAX_PALET.
- * Le profil complet est ajoute a scan.csv si Config.DEBUG_SCAN = true.
- *
- * Ce que l'on voit ici est donc ce que le robot verra en match.
- *
- * Affichage sur les lignes 0 a 3 et 6 : Main ecrit ensuite la pose
- * (lignes 4-5) et "Entree: retour" (ligne 7).
+ * Test du scan complet (menu de Main, "Scan 360").
+ * Utilise le meme scan que le match (Attrapeur.balayerTout, reglages
+ * SCAN_TOUR_PAS et SCAN_TOUR_VITESSE de Config) et affiche les palets trouves,
+ * du plus proche au plus loin (lignes 0 a 3 et 6 de l'ecran).
  */
 public class Scan360 {
 

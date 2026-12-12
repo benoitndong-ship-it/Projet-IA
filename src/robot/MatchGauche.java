@@ -1,18 +1,12 @@
 package robot;
 
 /**
- * MATCH, depart sur le R de gauche. Meme boucle que la qualif, avec l'ordre du
- * match (QualifCapteurs.ORDRE_MATCH) et les securites sur ce qui bouge :
- *  - en roulant : obstacle a moins de OBSTACLE_CM devant -> stop, attente,
- *    puis on repart ou on abandonne ce trajet ;
- *  - devant la cage : "mur" vu trop tot -> c'est un robot -> attente ;
- *  - pendant la saisie : quelque chose apparait devant le palet -> on arrete ;
- *  - palet pas vu (deja pris par l'adversaire) -> raye, on passe au suivant.
- * Lancer cette classe depuis l'ordinateur : elle demarre tout de suite.
- * Bouton central = arret d'urgence.
+ * Match, depart sur le R de gauche (vu de derriere le robot, face a la cage adverse).
+ * Meme boucle que la qualif, avec l'ordre QualifCapteurs.ORDRE_MATCH.
+ * A lancer depuis l'ordinateur : demarre tout de suite. Bouton central = arret d'urgence.
  */
 public class MatchGauche {
     public static void main(String[] args) {
-        QualifCapteurs.lancerMatch("Match gauche", 50);   // carte en miroir sur ce robot
+        QualifCapteurs.lancerMatch("Match gauche", 50);   // Y = 50 : carte en miroir sur ce robot (verifie sur le terrain)
     }
 }

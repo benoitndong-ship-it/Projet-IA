@@ -26,7 +26,7 @@ Projet-IA/
 ├── README.md                  ← ce fichier (documentation interne)
 ├── .project, .classpath, .settings/   ← projet Eclipse
 ├── src/
-│   └── robot/                 ← les 18 classes finales
+│   └── robot/                 ← les 17 classes finales
 └── doc/
     ├── CahierDesCharges.md    ← version finale
     ├── CahierDesCharges.pdf   ← version 1 (21 sept.)
@@ -41,7 +41,7 @@ Projet-IA/
 
 | Emplacement | Contenu |
 | --- | --- |
-| `src/robot/` | **Code final** : les 18 classes Java du package `robot`, plus `scan360.csv` (fichier de `RecepteurScan`, en-tête seul). |
+| `src/robot/` | **Code final** : les 17 classes Java du package `robot`. |
 | `doc/` | Tous les documents du projet. |
 | `doc/annexes/essais/` | Code écrit puis retiré du programme final. Il n'est pas compilé. |
 | `doc/annexes/code-non-utilise.md` | Méthodes qui n'étaient appelées nulle part, retirées lors du nettoyage. |
@@ -300,13 +300,6 @@ Toutes les classes sont dans le package `robot`.
 - **Principe** : balayer un même palet vers la gauche puis vers la droite. Le retard décale le palet dans le sens de rotation ; la moitié de l'écart entre les deux angles donne le retard. Écrit les résultats dans `retard.csv` et affiche la valeur à mettre dans `RETARD_ULTRASONS_MS`.
 - **Constantes** : `ESSAIS = 4`, `PAS_FIN_DEG = 2`, `AMPLITUDE = 45`.
 
-#### `RecepteurScan`
-
-- **À quoi elle sert** : programme à lancer **sur le PC**, pas sur la brique. Il attend des connexions sur le port TCP 5555 et ajoute chaque ligne reçue à `src/robot/scan360.csv` (colonnes run ; date ; angle_deg ; distance_cm).
-- **Travaille avec** : aucune autre classe.
-- **Constantes** : `PC_PORT = 5555`, `FICHIER = "src/robot/scan360.csv"`.
-- **Attention** : aucune classe du robot n'envoie de données à ce programme. Le scan du robot écrit dans `scan.csv` sur la brique.
-
 ---
 
 ## 5. Les compétences du robot, étape par étape
@@ -463,10 +456,8 @@ Ces points sont flous ou contradictoires dans le code. Ils sont listés ici au l
 
 1. **Droite et gauche.** `Config` et le commentaire de `QualifCapteurs.jouer` disent « Y = 50 = droite, 150 = gauche ». Les classes de lancement et `Main` passent 150 pour la droite, avec le commentaire « carte en miroir sur ce robot ». La cause n'est pas écrite dans le code.
 2. **Saisie au contact.** Le commentaire en tête d'`Attrapeur` parle d'une avance « jusqu'au contact (capteur tactile) ». Avec `UTILISER_BOUTON = false`, le robot avance de la distance mesurée ; le bouton ne sert qu'à s'arrêter plus tôt.
-3. **Réglages de `Scan360`.** Son commentaire cite `VITESSE_SCAN` et `PAS_MESURE_SCAN`. `balayerTout()` utilise en fait `SCAN_TOUR_VITESSE` et `SCAN_TOUR_PAS`.
-4. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
-5. **Réglages de `Config` jamais utilisés** : `SAUT_SEGMENT`, `DISTANCE_OBSTACLE`, `AMPLITUDE_REVISEE`, `X_LIGNE_ADVERSE`, `MUR_FOND_CM`, `AVANCE_APRES_LIGNE`, `DISTANCE_VISEE`, `ZONE_PALET_CM`.
-6. **Méthodes jamais appelées** : `Attrapeur.attraperDevant` (deux versions) ; `Competences.marquer()` sans paramètre. Celles de `ArretUrgence`, `Pince` et `Deplacement` ont été retirées (voir `doc/annexes/code-non-utilise.md`).
-7. **`RecepteurScan`.** Aucune classe du robot ne lui envoie de données.
-8. **`DEBUG_SCAN = true`** alors que son commentaire dit « Mettre false en match ».
-9. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
+3. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
+4. **Réglages de `Config` jamais utilisés** : `SAUT_SEGMENT`, `DISTANCE_OBSTACLE`, `AMPLITUDE_REVISEE`, `X_LIGNE_ADVERSE`, `MUR_FOND_CM`, `AVANCE_APRES_LIGNE`, `DISTANCE_VISEE`, `ZONE_PALET_CM`.
+5. **Méthodes jamais appelées** : `Attrapeur.attraperDevant` (deux versions) ; `Competences.marquer()` sans paramètre. Celles de `ArretUrgence`, `Pince` et `Deplacement` ont été retirées (voir `doc/annexes/code-non-utilise.md`).
+6. **`DEBUG_SCAN = true`** alors que son commentaire dit « Mettre false en match ».
+7. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.

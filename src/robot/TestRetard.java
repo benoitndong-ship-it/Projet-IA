@@ -9,30 +9,20 @@ import lejos.hardware.lcd.LCD;
 import lejos.utility.Delay;
 
 /**
- * Calibration : mesure le retard de lecture du capteur ultrasons.
- * Se lance depuis le menu de Main (entree "Mesurer retard").
+ * Mesure le retard de lecture du capteur a ultrasons (menu de Main, "Mesurer retard").
  *
- * Principe : on balaye le meme palet une fois vers la gauche, une fois vers
- * la droite. A cause du retard, il est vu trop loin dans le sens de rotation,
- * donc decale d'un cote a l'aller et de l'autre au retour. La moitie de
- * l'ecart entre les deux angles = le decalage du au retard.
+ * Le robot balaie le meme palet vers la gauche, puis vers la droite. Le retard
+ * decale le palet dans le sens de rotation : la moitie de l'ecart entre les deux
+ * angles donne le retard.
  *     retard (ms) = (angle aller - angle retour) / 2 / VITESSE_SCAN * 1000
  *
- * Mise en place :
- *  - un seul palet devant le robot, a ~50 cm (dans [DISTANCE_MIN_PALET ; DISTANCE_MAX_PALET]),
- *    rien d'autre a moins de 70 cm dans les +/- 45 degres ;
- *  - Config.VITESSE_SCAN reglee a la vitesse utilisee en match.
- *
- * Si Config.RETARD_ULTRASONS_MS n'est pas a 0, le test mesure le RESTE a corriger et
- * affiche directement la nouvelle valeur totale a mettre.
- *
- * Le resultat final reste sur les lignes 0 a 3 de l'ecran : Main ecrit
- * ensuite la pose (lignes 4-5) et "Entree: retour" (ligne 7).
+ * Mise en place : un seul palet a environ 50 cm devant le robot, rien d'autre
+ * a moins de 70 cm. Resultats dans retard.csv et a l'ecran (lignes 0 a 3).
  */
 public class TestRetard {
 
     static final int ESSAIS = 4;
-    /** Pas fin : a 10 degres, l'angle n'est connu qu'a +/- 5, trop pour voir 3 degres. */
+    /** Pas fin (deg) : un pas de 10 deg serait trop grossier pour voir le decalage. */
     static final double PAS_FIN_DEG = 2.0;
     static final double AMPLITUDE = 45.0;
 
@@ -89,7 +79,7 @@ public class TestRetard {
         }
         if (out != null) out.close();
 
-        // Resultat sur les lignes 0 a 3 seulement (voir en-tete)
+        // Resultat sur les lignes 0 a 3 (Main affiche la suite)
         LCD.clear();
         if (valides == 0) {
             LCD.drawString("Aucun essai valide", 0, 0);
