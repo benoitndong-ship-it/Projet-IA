@@ -260,7 +260,7 @@ Toutes les classes sont dans le package `robot`.
 | Rouge (`COUL_ROUGE`) | [0,10 ; 0,25] | [0 ; 0,06] | [0 ; 0,05] |
 | Vert (`COUL_VERT`) | [0 ; 0,09] | [0,08 ; 0,18] | [0 ; 0,07] |
 | Bleu (`COUL_BLEU`) | [0 ; 0,06] | [0 ; 0,06] | [0,05 ; 0,12] |
-| Noir (`COUL_NOIR`, non utilisé car `RECALAGE_NOIR = false`) | [0 ; 0,05] | [0 ; 0,05] | [0 ; 0,04] |
+| Noir (`COUL_NOIR`, reconnu mais ignoré pour le recalage) | [0 ; 0,05] | [0 ; 0,05] | [0 ; 0,04] |
 
 - **Saisie** : `OFFSET_CAPTEUR_PINCE = 5`, `MARGE_APPROCHE = 10`, `DISTANCE_REVISEE = 40`, `TOLERANCE_REVISEE = 0`, `REVISEES_MAX = 3`.
 - **Terrain** : `X_DEPART = 30`, `X_DEPOT_MAX = 280`, `OFFSET_CAPTEUR_COULEUR = 8`, `AVANCE_PALET_DEPART = 45`, `MUR_DEPOT_CM = 20`, `DIST_CENTRE_CAPTEUR_US = 10`, `CAP_CAGE_ADVERSE = 0`, `CAP_CAGE_PERSO = 180`.
@@ -441,6 +441,10 @@ La qualif se joue sur un terrain prévisible : palets à leur place, pas d'adver
 1. **Un départ au centre.** Il n'existe aucune classe de lancement pour le R du centre. Un robot posé au centre avec un programme « droite » ou « gauche » croit être 50 cm à côté : il cherche les palets au mauvais endroit. Il aurait fallu deux lancements de plus : **centre → droite** et **centre → gauche**, avec un Y de départ de 100 et un ordre de palets adapté.
 2. **Un mode reprise après un temps mort.** Après une pause, des palets avaient déjà été pris ou enlevés. Le programme repart toujours avec les 9 palets « à prendre ». Il aurait fallu un écran pour indiquer la position de départ réelle et les palets déjà enlevés. La boucle sait déjà gérer un palet « absent ».
 
+### Limite constatée : la prise du palet n'est pas vérifiée
+
+Il arrivait que le robot croie avoir attrapé un palet alors qu'il l'avait manqué : il partait marquer avec la pince vide. Le programme ne peut pas s'en rendre compte, car le bouton ne confirme plus la prise (voir l'annexe des essais, « Évolution du bouton avant »). L'état « perdu » (`?` à l'écran) prévu dans `QualifCapteurs` n'est donc jamais utilisé.
+
 ### Autres pistes
 
 - Se situer avec ce qui ne bouge pas (murs, lignes de couleur), et ne pas compter sur la position prévue des palets en match : un palet décalé ou retiré en retard trompe le robot.
@@ -455,5 +459,4 @@ Ces points sont flous ou contradictoires dans le code. Ils sont listés ici au l
 
 1. **Droite et gauche.** Le commentaire de `QualifCapteurs.jouer` dit « Y = 50 = droite, 150 = gauche ». Sur ce robot, la carte est en miroir : départ à droite = Y 150 (corrigé dans `Config` et les lanceurs).
 2. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
-3. **Méthodes jamais appelées** : `Competences.marquer()` sans paramètre. Les autres ont été retirées lors du nettoyage.
-4. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
+3. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.

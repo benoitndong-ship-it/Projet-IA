@@ -89,8 +89,6 @@ public final class Config {
     public static final float[] COUL_VERT  = {0.00f, 0.09f,  0.08f, 0.18f,  0.00f, 0.07f}; // relevé 0,06 / 0,11 / 0,04
     public static final float[] COUL_BLEU  = {0.00f, 0.06f,  0.00f, 0.06f,  0.05f, 0.12f}; // relevé 0,03 / 0,03 / 0,06
     public static final float[] COUL_NOIR  = {0.00f, 0.05f,  0.00f, 0.05f,  0.00f, 0.04f}; // relevé 0,03 / 0,03 / 0,02
-    /** false : le noir n'est pas utilisé pour recaler (le gris à l'ombre se confond avec lui). */
-    public static final boolean RECALAGE_NOIR = false;
 
     // ---------- Terrain (cm) ----------
     // Repère du match : X le long du terrain, 0 = notre mur du fond, 300 = mur adverse.

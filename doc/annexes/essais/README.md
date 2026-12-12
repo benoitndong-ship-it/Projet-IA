@@ -134,6 +134,7 @@ Un autre essai a eu lieu le 1er décembre sur GitHub : `Capteurs` et `QualifCapt
 | Correction de la dérive | Le robot dérive vers la gauche. Le professeur nous a proposé de faire tourner une roue un peu moins vite. | 1 h passée, puis abandonné faute de temps. Au même moment, nous avons essayé d'aller plus vite, comme les autres équipes : le robot faisait n'importe quoi. Nous avons gardé une vitesse basse pour la fiabilité, en sachant que nous n'aurions pas le premier but. Dans un match, en allant marquer le premier palet, le robot a poussé avec ses roues le 2e palet jusqu'à la cage adverse. Avec le recul, il aurait fallu régler une vitesse plus haute plus tôt dans le projet. |
 | Croiser carte et scan (« fusion ») | Combiner la position calculée et ce que voit le scan pour se situer. | Le robot faisait des virages ou des scans absurdes. Retiré. |
 | Repère sur le mur proche | Se recaler sur le mur latéral le plus proche. | Mêmes virages absurdes. Retiré. |
+| Recalage sur la ligne noire | Corriger la position en passant sur la ligne noire du milieu du terrain. | Essayé, puis désactivé : le gris du terrain à l'ombre se confondait avec le noir. Le code a été supprimé lors du nettoyage. |
 | Détection jusqu'à 90 cm | Voir les palets de plus loin. | Les palets 2 et 4 n'étaient plus détectés. Retour à 70 cm. |
 | Contournement : retenter ou changer de couloir | Après un robot adverse, réessayer ou passer par un autre couloir. | L'évitement a été fait au dernier moment, sans temps pour aller plus loin. Gardé : attendre 2 s, puis contourner du côté libre. |
 
