@@ -54,9 +54,6 @@ public final class Config {
     public static final double SCAN_VISEE_PAS         = 3;
     public static final double SCAN_VISEE_VITESSE     = 30;
 
-    /** Une mesure tous les ... degrés pendant le scan. Ne change PAS la durée du scan. */
-    public static final double PAS_MESURE_SCAN = 10;
-
     // Reconnaissance d'un palet : intervalles [min ; max], réglés avec scan.csv
     public static final float DISTANCE_MIN_PALET = 32f;  // en dessous, le palet passe sous le faisceau
     public static final float DISTANCE_MAX_PALET = 70f;  // au-delà, mesure peu fiable
@@ -73,13 +70,7 @@ public final class Config {
     public static final int    REVISEES_MAX        = 3;
     /** Distance entre le capteur à ultrasons et le fond de la pince (cm). Réglé sur le terrain. */
     public static final double OFFSET_CAPTEUR_PINCE = 5;
-    /**
-     * true : pendant la saisie, on s'arrête quand le bouton avant est enfoncé, et il sert
-     *        à vérifier que le palet est tenu.
-     * false : on avance de la distance mesurée, et on suppose le palet tenu.
-     */
-    public static final boolean UTILISER_BOUTON = false;
-    /** Distance en plus autorisée à l'aveugle si le capteur tactile n'est pas touché (cm). */
+    /** Premier palet : distance en plus autorisée si le bouton n'est pas enfoncé (cm). */
     public static final double MARGE_APPROCHE      = 10;
     /**
      * true : chaque scan est ajouté à scan.csv sur la brique. Utilisé au début pour régler le scan,

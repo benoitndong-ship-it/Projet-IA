@@ -137,6 +137,23 @@ Un autre essai a eu lieu le 1er décembre sur GitHub : `Capteurs` et `QualifCapt
 | Détection jusqu'à 90 cm | Voir les palets de plus loin. | Les palets 2 et 4 n'étaient plus détectés. Retour à 70 cm. |
 | Contournement : retenter ou changer de couloir | Après un robot adverse, réessayer ou passer par un autre couloir. | L'évitement a été fait au dernier moment, sans temps pour aller plus loin. Gardé : attendre 2 s, puis contourner du côté libre. |
 
+## Évolution de la saisie d'un palet
+
+La façon d'attraper un palet a changé plusieurs fois :
+
+1. **Par paliers** (essai n° 5) : scan → avancer d'un palier → nouveau scan pour corriger la visée → recommencer jusqu'à être assez près → saisir.
+2. **Grand scan, puis petit scan** : scan complet sur 360° → aller vers le palet le plus proche → petit scan de visée → saisir. Nous l'avons utilisé au début pour nous entraîner. Il reste dans le menu de test (« Chercher palet »).
+3. **Petit scan seul** : le robot, déjà tourné vers le palet, fait un petit scan devant lui, puis saisit. Abandonné, puis supprimé du code.
+4. **Version finale** : le robot scanne pendant qu'il se tourne vers la position prévue du palet → se tourne vers l'objet trouvé → saisit.
+
+## Évolution du bouton avant
+
+Le bouton (capteur de toucher) au fond de la pince devait confirmer que le palet était bien pris.
+
+1. **Au début, le bouton décidait** : le robot avançait jusqu'à ce que le bouton soit enfoncé. Le palet n'était considéré comme tenu que si le bouton restait enfoncé, et un bouton relâché en route voulait dire « palet perdu ».
+2. **Les problèmes** : le bouton restait parfois bloqué enfoncé, s'enfonçait tout seul (la pince l'appuyait en s'ouvrant), ou ne s'enfonçait pas du tout. Dans ce dernier cas, le robot continuait d'avancer.
+3. **Version finale, le bouton sert seulement de sécurité** : le robot avance de la distance mesurée par les ultrasons. Le bouton peut l'arrêter plus tôt, mais seulement s'il a d'abord été vu relâché, et après la moitié du trajet. Sinon, le palet est supposé tenu. L'ancien mode (réglage `UTILISER_BOUTON`) a été supprimé du code lors du nettoyage.
+
 ## Ce qui nous a manqué
 
 Aucun de nos programmes ne savait jouer sur un terrain en désordre : palets déplacés, déjà pris ou éparpillés. Tous partaient d'une carte connue à l'avance. Nous ne nous sommes pas assez demandé comment se passerait un vrai match.

@@ -149,7 +149,7 @@ Toutes les classes sont dans le package `robot`.
   - `prendrePaletDepart(px, py)` : premier palet, sans balayage.
   - `allerChercher(x, y)` : aller chercher et saisir le palet prévu en (x, y).
   - `marquer(yProchain)` : amener le palet tenu dans l'en-but adverse et le lâcher.
-  - `rouler(d, versCage, auContact)` : avancer de d cm, avec recalage sur les lignes, détection du mur, du bouton et d'un obstacle. Renvoie la raison de l'arrêt (`FIN_DISTANCE`, `MUR_ADVERSE`, `CONTACT`, `PALET_PERDU`, `OBSTACLE`).
+  - `rouler(d, versCage, auContact)` : avancer de d cm, avec recalage sur les lignes, détection du mur, du bouton et d'un obstacle. Renvoie la raison de l'arrêt (`FIN_DISTANCE`, `MUR_ADVERSE`, `CONTACT`, `OBSTACLE`).
   - `allerA(x, y)` : se tourner vers un point, puis rouler.
   - `chercherEnTournant`, `choisirCible`, `dansLaZone` : scan pendant le virage et choix de l'objet.
   - `passerLaLigneBlanche`, `lacher`, `lacherEtReculerUnPeu`, `seRetournerCoteTerrain` : fin du dépôt.
@@ -185,7 +185,7 @@ Toutes les classes sont dans le package `robot`.
 - **À quoi elle sert** : le scan aux ultrasons et la saisie d'un palet.
 - **Travaille avec** : `Deplacement`, `Pince`, `Capteurs`, `ArretUrgence`, `Config`.
 - **Méthodes principales** :
-  - `balayer(debut, fin, pas, vitesse, revenir)` : rotation continue avec une mesure tous les `pas` degrés. Chaque angle est corrigé du retard du capteur. Le profil est lissé, puis les creux en forme de palet sont détectés. Les autres versions de `balayer` complètent les paramètres manquants.
+  - `balayer(debut, fin, pas, vitesse, revenir)` : rotation continue avec une mesure tous les `pas` degrés. Chaque angle est corrigé du retard du capteur. Le profil est lissé, puis les creux en forme de palet sont détectés. Deux versions plus courtes de `balayer` complètent la vitesse et le retour au cap de départ.
   - `balayerTout()` : tour complet (`SCAN_TOUR_PAS`, `SCAN_TOUR_VITESSE`).
   - `balayerVisee()` : petit scan ±30°.
   - `angleMurDevant(amplitude)` : direction où un mur est le plus proche, et sa distance.
@@ -242,7 +242,7 @@ Toutes les classes sont dans le package `robot`.
 - **Ports** : roue gauche C, roue droite A, pince D, ultrasons S1, toucher S3, couleur S4.
 - **Châssis et vitesses** : `DIAMETRE_ROUE = 5.6` cm, `DEMI_ECART_ROUES = 6.1` cm, `INVERSER_MOTEURS = false`, `VITESSE_LINEAIRE = 20` cm/s, `VITESSE_ANGULAIRE = 110`°/s, `VITESSE_SCAN = 45`°/s.
 - **Pince** : `ANGLE_PINCE_OUVERTE = 1100`, `VITESSE_PINCE = 900`, `DELAI_PINCE_MS = 2000`.
-- **Scan** : `RETARD_ULTRASONS_MS = 244`, `PORTEE_MAX_ULTRASONS = 190`, scan large (`SCAN_TOUR_PAS = 5`, `SCAN_TOUR_VITESSE = 45`), scan de visée (`SCAN_VISEE_AMPLITUDE = 30`, `SCAN_VISEE_PAS = 3`, `SCAN_VISEE_VITESSE = 30`), `PAS_MESURE_SCAN = 10`.
+- **Scan** : `RETARD_ULTRASONS_MS = 244`, `PORTEE_MAX_ULTRASONS = 190`, scan large (`SCAN_TOUR_PAS = 5`, `SCAN_TOUR_VITESSE = 45`), scan de visée (`SCAN_VISEE_AMPLITUDE = 30`, `SCAN_VISEE_PAS = 3`, `SCAN_VISEE_VITESSE = 30`).
 - **Reconnaissance d'un palet (intervalles)** :
 
 | Réglage | Valeur |
@@ -262,7 +262,7 @@ Toutes les classes sont dans le package `robot`.
 | Bleu (`COUL_BLEU`) | [0 ; 0,06] | [0 ; 0,06] | [0,05 ; 0,12] |
 | Noir (`COUL_NOIR`, non utilisé car `RECALAGE_NOIR = false`) | [0 ; 0,05] | [0 ; 0,05] | [0 ; 0,04] |
 
-- **Saisie** : `OFFSET_CAPTEUR_PINCE = 5`, `UTILISER_BOUTON = false`, `MARGE_APPROCHE = 10`, `DISTANCE_REVISEE = 40`, `TOLERANCE_REVISEE = 0`, `REVISEES_MAX = 3`.
+- **Saisie** : `OFFSET_CAPTEUR_PINCE = 5`, `MARGE_APPROCHE = 10`, `DISTANCE_REVISEE = 40`, `TOLERANCE_REVISEE = 0`, `REVISEES_MAX = 3`.
 - **Terrain** : `X_DEPART = 30`, `X_DEPOT_MAX = 280`, `OFFSET_CAPTEUR_COULEUR = 8`, `AVANCE_PALET_DEPART = 45`, `MUR_DEPOT_CM = 20`, `DIST_CENTRE_CAPTEUR_US = 10`, `CAP_CAGE_ADVERSE = 0`, `CAP_CAGE_PERSO = 180`.
 - **Match et sécurité** : `OBSTACLE_CM = 20`, `ATTENTE_OBSTACLE_MS = 2000`, `RECALAGE_CAP_MUR = true`, `DUREE_MATCH_MS = 290000` (4 min 50 s).
 - **Diagnostic** : `DEBUG_SCAN = true` (scan.csv : utilisé pour régler le scan, gardé en compétition pour l'historique), `JOURNAL = true` (journal.csv).
@@ -444,7 +444,7 @@ La qualif se joue sur un terrain prévisible : palets à leur place, pas d'adver
 ### Autres pistes
 
 - Se situer avec ce qui ne bouge pas (murs, lignes de couleur), et ne pas compter sur la position prévue des palets en match : un palet décalé ou retiré en retard trompe le robot.
-- Vérifier chaque saisie : avec `UTILISER_BOUTON = false`, une pince fermée sur rien est comptée comme un palet tenu.
+- Vérifier chaque saisie : le bouton ne confirme pas la prise, donc une pince fermée sur rien est comptée comme un palet tenu.
 - S'entraîner tôt en conditions de match : palets enlevés ou décalés, obstacle sur le chemin, relance depuis le centre.
 
 ---
@@ -454,7 +454,6 @@ La qualif se joue sur un terrain prévisible : palets à leur place, pas d'adver
 Ces points sont flous ou contradictoires dans le code. Ils sont listés ici au lieu d'être devinés.
 
 1. **Droite et gauche.** Le commentaire de `QualifCapteurs.jouer` dit « Y = 50 = droite, 150 = gauche ». Sur ce robot, la carte est en miroir : départ à droite = Y 150 (corrigé dans `Config` et les lanceurs).
-2. **Saisie au contact.** Le commentaire en tête d'`Attrapeur` parle d'une avance « jusqu'au contact (capteur tactile) ». Avec `UTILISER_BOUTON = false`, le robot avance de la distance mesurée ; le bouton ne sert qu'à s'arrêter plus tôt.
-3. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
-4. **Méthodes jamais appelées** : `Attrapeur.attraperDevant` (deux versions) ; `Competences.marquer()` sans paramètre. Celles de `ArretUrgence`, `Pince` et `Deplacement` ont été retirées (voir `doc/annexes/code-non-utilise.md`).
-5. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.
+2. **En-tête de `QualifCapteurs`.** Il décrit « bonne distance + scan de visée ». `allerChercher` fait maintenant des petits pas, puis un scan 360.
+3. **Méthodes jamais appelées** : `Competences.marquer()` sans paramètre. Les autres ont été retirées lors du nettoyage.
+4. **Version de Java.** `.classpath` vise JavaSE-21. À vérifier avec la configuration réellement utilisée pour compiler.

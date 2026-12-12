@@ -10,28 +10,22 @@ import lejos.hardware.lcd.LCD;
 import lejos.utility.Delay;
 
 /**
- * Detection d'un palet par balayage ultrasons, puis approche et saisie.
+ * Scan aux ultrasons et saisie d'un palet.
  *
- * Balayage : le robot tourne d'un seul mouvement continu (celui qui est
- * calibre dans la config) et mesure en meme temps. L'angle de chaque mesure
- * est lu sur les encodeurs des roues via le MovePilot : pas d'arrets, pas
- * d'erreur cumulee sur des dizaines de petites rotations.
+ * Scan : le robot tourne d'un mouvement continu et mesure en meme temps.
+ * L'angle de chaque mesure est lu sur les roues, puis corrige du retard du
+ * capteur. Les creux du profil qui ont la forme d'un palet (distance, largeur,
+ * saut avec ce qui l'entoure : intervalles de Config) deviennent des Candidats.
  *
- * Tous les seuils sont des INTERVALLES [min ; max] a remplir apres essais :
- * le capteur ne voit le palet que dans une fenetre de distances, et un palet
- * ne produit un creux que sur une certaine largeur angulaire.
- *
- * Approche : on se rapproche jusqu'a une distance ou le palet est ENCORE
- * visible, on revise la visee, puis on avance a l'aveugle jusqu'au contact
- * (capteur tactile), avec une distance maximale de securite.
- *
- * Cette classe n'ouvre AUCUN capteur elle-meme : elle recoit l'objet Capteurs
- * deja construit par Main.
+ * Saisie : se tourner vers le palet, ouvrir la pince, avancer de la distance
+ * mesuree, fermer la pince.
  */
 public class Attrapeur {
 
-    // Tous les reglages (pas, retard, intervalles, approche) sont dans Config,
-    // section "Ultrasons et scan".
+    // Tous les reglages sont dans Config, section "Ultrasons et scan".
+
+    /** Saisie : un objet lu a plus de ca (cm) en avant du palet = quelque chose est apparu devant. */
+    static final double ECART_APPARITION = 15;
 
     /** Un palet candidat : une direction et une distance. */
     public static class Candidat {
@@ -73,47 +67,26 @@ public class Attrapeur {
         return v >= min && v <= max;
     }
 
-    /** Ramene un angle dans ]-180 ; 180] pour toujours tourner au plus court. */
-    private static double normaliser(double angle) {
-        double a = angle % 360.0;
-        if (a > 180.0) a -= 360.0;
-        if (a <= -180.0) a += 360.0;
-        return a;
-    }
-
     // =====================================================================
     // Balayage continu
     // =====================================================================
 
     /**
-     * Balaye [debut ; fin] d'une seule rotation en mesurant au vol, avec le
-     * pas habituel Config.PAS_MESURE_SCAN.
-     * Le robot revient a son orientation de depart a la fin.
-     */
-    public ArrayList<Candidat> balayer(double debut, double fin) {
-        return balayer(debut, fin, Config.PAS_MESURE_SCAN);
-    }
-
-    /**
-     * Meme chose avec un pas choisi (ex. 2 degres pour une calibration fine).
+     * Balaye de debut a fin (deg) d'une seule rotation, une mesure tous les pas (deg),
+     * a Config.VITESSE_SCAN. Le robot revient a son orientation de depart.
      */
     public ArrayList<Candidat> balayer(double debut, double fin, double pas) {
         return balayer(debut, fin, pas, Config.VITESSE_SCAN);
     }
 
-    /**
-     * Balayage entierement parametre : de debut a fin (deg), une mesure tous
-     * les pas (deg), en tournant a vitesse (deg/s). La correction du retard
-     * du capteur suit la vitesse choisie.
-     */
+    /** Meme chose a la vitesse choisie (deg/s). */
     public ArrayList<Candidat> balayer(double debut, double fin, double pas, double vitesse) {
         return balayer(debut, fin, pas, vitesse, true);
     }
 
     /**
-     * Meme scan que le Scan 360 (memes reglages, meme detection). Si revenir =
-     * false, le robot reste tourne a "fin" au lieu de revenir a son cap de
-     * depart : les angles rendus sont alors relatifs a ce NOUVEAU cap.
+     * Version complete. Si revenir = false, le robot reste tourne a "fin" :
+     * les angles rendus sont alors relatifs a ce nouveau cap.
      */
     public ArrayList<Candidat> balayer(double debut, double fin, double pas, double vitesse, boolean revenir) {
         ArrayList<Double> listeAngles = new ArrayList<Double>();
@@ -131,9 +104,7 @@ public class Attrapeur {
         double correction = sens * vitesse * Config.RETARD_ULTRASONS_MS / 1000.0;
         while (dep.enMouvement()) {
             ArretUrgence.verifier();
-            // L'angle vient des encodeurs : c'est celui que la config a calibre.
-            // On le surveille en permanence, mais on ne mesure qu'a chaque
-            // Config.PAS_MESURE_SCAN franchi.
+            // Angle lu sur les roues ; une mesure a chaque pas franchi
             double parcouru = dep.angleTourne();
             if (Math.abs(parcouru) >= prochaine) {
                 listeAngles.add(debut + parcouru - correction);
@@ -154,7 +125,7 @@ public class Attrapeur {
         }
 
         // La rotation est terminee : selon les encodeurs, on est a "fin"
-        if (revenir) dep.tourner(normaliser(-fin));
+        if (revenir) dep.tourner(Deplacement.normaliser(-fin));
 
         int n = listeAngles.size();
         double[] angles = new double[n];
@@ -171,7 +142,7 @@ public class Attrapeur {
         ArrayList<Candidat> trouves = detecter(angles, lisse, tourComplet);
         if (revenir) return trouves;
         ArrayList<Candidat> depuisFin = new ArrayList<Candidat>();
-        for (Candidat c : trouves) depuisFin.add(new Candidat(normaliser(c.angle - fin), c.distance));
+        for (Candidat c : trouves) depuisFin.add(new Candidat(Deplacement.normaliser(c.angle - fin), c.distance));
         return depuisFin;
     }
 
@@ -298,7 +269,7 @@ public class Attrapeur {
                     && dans(fond, Config.DISTANCE_MIN_PALET, Config.DISTANCE_MAX_PALET)
                     && dans(largeur, Config.LARGEUR_MIN_PALET, Config.LARGEUR_MAX_PALET)) {
                 double centre = (a[debut] + a[j]) / 2.0;
-                trouves.add(new Candidat(normaliser(centre), fond));
+                trouves.add(new Candidat(Deplacement.normaliser(centre), fond));
             }
             i = j + 1;
         }
@@ -334,7 +305,7 @@ public class Attrapeur {
     }
 
     private void viser(double angle) {
-        dep.tourner(normaliser(angle));
+        dep.tourner(Deplacement.normaliser(angle));
     }
 
     /**
@@ -371,98 +342,54 @@ public class Attrapeur {
     }
 
     /**
-     * Derniere ligne droite, a l'aveugle (le palet est sous le cone) :
-     * on avance jusqu'au contact, au plus jusqu'a la distance attendue plus
-     * Config.MARGE_APPROCHE. La distance exacte n'a donc pas besoin d'etre juste.
+     * Derniere ligne droite : ouvrir la pince, avancer de la distance mesuree
+     * (moins OFFSET_CAPTEUR_PINCE), fermer la pince. Arret plus tot si le bouton
+     * est enfonce ; abandon si un objet apparait devant le palet.
+     * @return true si le palet est considere comme tenu
      */
-    /** Saisie : un objet lu a plus de ca (cm) en avant du palet = quelque chose est apparu devant. */
-    static final double ECART_APPARITION = 15;
-
     private boolean approcheFinale(double distanceCapteur) {
         double attendu = distanceCapteur - Config.OFFSET_CAPTEUR_PINCE;
 
         pince.ouvrir();                          // pince ouverte AVANT d'avancer (comme le palet 1) :
                                                  // en s'ouvrant, elle enfoncait le bouton
-        if (Config.UTILISER_BOUTON) {
-            // Avec le bouton : on avance jusqu'au contact, au plus attendu + MARGE_APPROCHE
-            dep.avancer(attendu + Config.MARGE_APPROCHE, true);
-            while (dep.enMouvement()) {
-                ArretUrgence.verifier();
-                if (capteurs.estTouche()) {
-                    dep.arreter();
-                    break;
-                }
-                Delay.msDelay(10);
+        // On avance de la distance mesuree. Le bouton ne sert que PENDANT qu'on
+        // fonce sur le palet : il compte seulement s'il a d'abord ete relache,
+        // et apres la moitie du trajet (au depart, la pince peut l'enfoncer).
+        double x0 = dep.getPose().getX(), y0 = dep.getPose().getY();
+        boolean relache = false;
+        int coupe = 0;
+        dep.avancer(attendu, true);
+        while (dep.enMouvement()) {
+            ArretUrgence.verifier();
+            boolean touche = capteurs.estTouche();
+            if (!touche) relache = true;
+            double fait = Math.hypot(dep.getPose().getX() - x0, dep.getPose().getY() - y0);
+            if (touche && relache && fait >= attendu / 2) {
+                dep.arreter();
+                break;
             }
-        } else {
-            // On avance de la distance mesuree. Le bouton ne sert que PENDANT qu'on
-            // fonce sur le palet : il compte seulement s'il a d'abord ete relache,
-            // et apres la moitie du trajet (au depart, la pince peut l'enfoncer).
-            double x0 = dep.getPose().getX(), y0 = dep.getPose().getY();
-            boolean relache = false;
-            int coupe = 0;
-            dep.avancer(attendu, true);
-            while (dep.enMouvement()) {
-                ArretUrgence.verifier();
-                boolean touche = capteurs.estTouche();
-                if (!touche) relache = true;
-                double fait = Math.hypot(dep.getPose().getX() - x0, dep.getPose().getY() - y0);
-                if (touche && relache && fait >= attendu / 2) {
+            // QUELQUE CHOSE APPARAIT entre nous et le palet (robot adverse) :
+            // lu bien plus pres que le palet, tant que le palet est encore visible
+            double attenduPalet = distanceCapteur - fait;
+            if (attenduPalet > Config.DISTANCE_MIN_PALET + 5) {
+                coupe = (capteurs.distanceCm() < attenduPalet - ECART_APPARITION) ? coupe + 1 : 0;
+                if (coupe >= 3) {
                     dep.arreter();
-                    break;
+                    pince.fermer();
+                    LCD.clear();
+                    LCD.drawString("Coupe: obstacle", 0, 0);
+                    return false;
                 }
-                // QUELQUE CHOSE APPARAIT entre nous et le palet (robot adverse) :
-                // lu bien plus pres que le palet, tant que le palet est encore visible
-                double attenduPalet = distanceCapteur - fait;
-                if (attenduPalet > Config.DISTANCE_MIN_PALET + 5) {
-                    coupe = (capteurs.distanceCm() < attenduPalet - ECART_APPARITION) ? coupe + 1 : 0;
-                    if (coupe >= 3) {
-                        dep.arreter();
-                        pince.fermer();
-                        LCD.clear();
-                        LCD.drawString("Coupe: obstacle", 0, 0);
-                        return false;
-                    }
-                }
-                Delay.msDelay(10);
             }
+            Delay.msDelay(10);
         }
         ArretUrgence.verifier();
         pince.fermer();
 
-        // Sans le bouton, on ne peut pas verifier : on suppose que le palet est tenu
-        boolean tient = true;
-        if (Config.UTILISER_BOUTON) {
-            tient = capteurs.estTouche();
-        }
+        // Le bouton ne peut pas confirmer la prise : on suppose le palet tenu
         LCD.clear();
-        LCD.drawString(tient ? "Palet saisi" : "Pince vide", 0, 0);
-        return tient;
-    }
-
-    /**
-     * Pour le match : le robot est deja tourne vers le palet, a portee du
-     * capteur. Petit balayage devant lui, puis approche et saisie.
-     * @return true si un palet est tenu
-     */
-    public boolean attraperDevant() {
-        return attraperDevant(Config.SCAN_VISEE_AMPLITUDE, Config.SCAN_VISEE_AMPLITUDE);
-    }
-
-    /**
-     * Meme chose, avec un balayage qui va plus ou moins loin de chaque cote
-     * (deg) : inutile de regarder loin du cote d'un mur.
-     */
-    public boolean attraperDevant(double gauche, double droite) {
-        Candidat c = plusAligne(balayer(-droite, gauche, Config.SCAN_VISEE_PAS, Config.SCAN_VISEE_VITESSE));
-        if (c == null) {
-            LCD.clear();
-            LCD.drawString("Rien devant", 0, 0);
-            return false;
-        }
-        // Un seul scan : on vise et on va directement le chercher
-        viser(c.angle);
-        return approcheFinale(c.distance);
+        LCD.drawString("Palet saisi", 0, 0);
+        return true;
     }
 
     /** Enchaine : balayage complet, choix du plus proche, approche et saisie. */

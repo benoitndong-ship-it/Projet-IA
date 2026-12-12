@@ -103,7 +103,7 @@ public class Competences {
     }
 
     // ---- Raisons d'arret de rouler() ----
-    static final int FIN_DISTANCE = 0, MUR_ADVERSE = 2, CONTACT = 3, PALET_PERDU = 4, OBSTACLE = 5;
+    static final int FIN_DISTANCE = 0, MUR_ADVERSE = 2, CONTACT = 3, OBSTACLE = 5;
 
     /** Ce qui a provoque le dernier arret de rouler() vers la cage (pour l'ecran). */
     private String indicesArret = "distance";
@@ -125,11 +125,11 @@ public class Competences {
     // =====================================================================
 
     /**
-     * PRENDRE LE PALET DE DEPART (juste devant le robot, a l'aveugle).
-     * Ouvrir la pince -> avancer tout droit -> fermer la pince.
-     * Avec le bouton : arret au contact, AVANCE_PALET_DEPART + MARGE au plus.
-     * Sans le bouton : on avance exactement AVANCE_PALET_DEPART.
-     * @return true si le palet est tenu (toujours true sans le bouton)
+     * PRENDRE LE PALET DE DEPART (juste devant le robot, sans balayage).
+     * Lire la distance droit devant -> ouvrir la pince -> avancer de cette distance
+     * (ou AVANCE_PALET_DEPART si rien n'est vu) + MARGE_APPROCHE au plus, avec arret
+     * au bouton -> fermer la pince.
+     * @return true (le palet est suppose tenu)
      */
     public boolean prendrePaletDepart(double px, double py) {
         ArretUrgence.verifier();
@@ -146,7 +146,7 @@ public class Competences {
         int raison = rouler(avance + Config.MARGE_APPROCHE, false, true);
         LCD.drawString(raison == CONTACT ? "Bouton touche" : "Bouton pas touche", 0, 2);
         pince.fermer();
-        return paletTenu();
+        return true;
     }
 
     /** Distance droit devant : mediane de 5 lectures (cm). */
@@ -383,19 +383,17 @@ public class Competences {
         double yDest = Double.isNaN(yProchain) ? Double.NaN
                      : Math.max(Y_RANGEE_MUR_DROIT, Math.min(Y_RANGEE_MUR_GAUCHE, yProchain));
 
-        boolean ok;
         if (voieLibre(p.getX(), p.getY(), Config.X_DEPOT_MAX, p.getY())) {
-            ok = true;                                        // rien devant : face a la cage, tout droit
+            // rien devant : face a la cage, tout droit
         } else if (!Double.isNaN(yDest) && p.getX() < xApproche && voieLibre(p.getX(), p.getY(), xApproche, yDest)) {
-            ok = allerA(xApproche, yDest);                    // ligne droite, en face du suivant
+            allerA(xApproche, yDest);                         // ligne droite, en face du suivant
         } else {
             // Couloir en DIAGONALE (on avance en meme temps qu'on se decale)
             double couloir = couloirPour(Double.isNaN(yDest) ? p.getY() : yDest);
             double xCouloir = Math.min(p.getX() + DIAGONALE_X, Config.X_DEPOT_MAX - 20);
             if (!voieLibre(p.getX(), p.getY(), xCouloir, couloir)) couloir = couloirPour(p.getY());
-            ok = allerA(Math.max(xCouloir, p.getX()), couloir);
+            allerA(Math.max(xCouloir, p.getX()), couloir);
         }
-        if (!ok) return abandon();
         orienter(Config.CAP_CAGE_ADVERSE);
         // Petit balayage du mur pour corriger le cap : pas pour le 1er palet (le robot
         // vient de partir, son cap est encore bon)
@@ -407,7 +405,6 @@ public class Competences {
         double reste = Config.X_DEPOT_MAX - dep.getPose().getX();
         int raison = (reste > 0) ? rouler(reste, true, false) : FIN_DISTANCE;
         dernierDepotSurMur = (raison == MUR_ADVERSE);
-        if (raison == PALET_PERDU) return abandon();
 
         // Ecran : "mur" + les verifications qui confirment (+blanc, +X), ou "filet"
         LCD.drawString("Arret: " + (raison == MUR_ADVERSE ? indicesArret : "filet X"), 0, 1);
@@ -443,16 +440,15 @@ public class Competences {
 
     /**
      * ALLER A (x, y) : se tourner vers le point -> rouler.
-     * @return false si le palet tenu a ete perdu en route (avec le bouton)
      */
-    public boolean allerA(double x, double y) {
+    public void allerA(double x, double y) {
         ArretUrgence.verifier();
         Pose p = dep.getPose();
         double dx = x - p.getX(), dy = y - p.getY();
         double d = Math.sqrt(dx * dx + dy * dy);
-        if (d < 2) return true;
+        if (d < 2) return;
         orienter(Math.toDegrees(Math.atan2(dy, dx)));
-        return rouler(d, false, false) != PALET_PERDU;
+        rouler(d, false, false);
     }
 
     /** Contournement d'un robot qui ne part pas : recul (cm), ecart (deg), avance de cote (cm). */
@@ -546,14 +542,9 @@ public class Competences {
      * ROULER : avancer de d cm. A chaque ligne croisee, corrige X ou Y.
      * @param versCage  arret devant le mur adverse (ultrasons), le blanc sert de confirmation
      * @param auContact arret des que le bouton avant est enfonce
-     * @return la raison de l'arret (FIN_DISTANCE, MUR_ADVERSE, CONTACT, PALET_PERDU)
+     * @return la raison de l'arret (FIN_DISTANCE, MUR_ADVERSE, CONTACT, OBSTACLE)
      */
     public int rouler(double d, boolean versCage, boolean auContact) {
-        // Avec le bouton, un palet tenu au depart doit le rester tout le trajet
-        boolean surveillerPalet = false;
-        if (Config.UTILISER_BOUTON) {
-            surveillerPalet = !auContact && capteurs.estTouche();
-        }
         int precedente = Capteurs.GRIS, candidate = Capteurs.GRIS, vues = 0;
         int murVu = 0;
         boolean blancVu = false;
@@ -574,7 +565,6 @@ public class Competences {
                 double fait = Math.hypot(dep.getPose().getX() - x0, dep.getPose().getY() - y0);
                 if (touche && boutonRelache && fait >= d / 2) { dep.arreter(); return CONTACT; }
             }
-            if (surveillerPalet && !capteurs.estTouche()) { dep.arreter(); return PALET_PERDU; }
 
             double x = dep.getPose().getX();
             double fait = Math.hypot(x - x0, dep.getPose().getY() - y0);
@@ -747,21 +737,6 @@ public class Competences {
         dep.tourner(delta);
     }
 
-
-    /** Avec le bouton : le palet est-il au fond de la pince ? Sans le bouton : on suppose que oui. */
-    private boolean paletTenu() {
-        if (Config.UTILISER_BOUTON) {
-            return capteurs.estTouche();
-        }
-        return true;
-    }
-
-    private boolean abandon() {
-        LCD.clear();
-        LCD.drawString("Palet perdu", 0, 0);
-        pince.fermer();
-        return false;
-    }
 
     // ---- Carte des couleurs, apprise pendant le match ----
     // On ne sait pas a l'avance de quel cote est le vert ou le jaune. On
