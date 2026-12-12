@@ -4,25 +4,15 @@ import lejos.hardware.Button;
 import lejos.hardware.lcd.LCD;
 import lejos.utility.Delay;
 
-/* Programme de TEST de toutes les fonctions de base, dans un seul menu.
-  Commandes sur la brique :
-   HAUT / BAS pour choisir un test
-  ENTRÉE pour lancer le test, et aussi pour quitter parfois 
- ÉCHAP pour quitter un test en direct / quitter le programme
-
-  BOUTON CENTRAL pendant "Chercher palet" ou une qualif = arrêt d'urgence,
-  retour au menu sans redémarrer.
-
-  ÉTAT INITIAL DE LA PINCE : FERMÉE.
-   - Au lancement, le programme ne bouge pas la pince : il suppose qu'elle
-     est fermée (estOuverte() = false) et prend sa position comme zéro.
-   - Tout le reste du code part de là : les scans ultrasons se font pince
-     fermée (bras ouverts = risque de gêner le capteur), la pince ne s'ouvre
-     qu'au dernier moment, juste avant d'avancer sur le palet, puis se referme.
-   - Donc : poser le robot PINCE FERMÉE avant de lancer le programme.
-     Si elle est restée ouverte, lancer "Fermer pince" en premier.
-  */
-
+/**
+ * Menu de tests : chaque fonction de base du robot, lancee separement.
+ *   HAUT / BAS : choisir un test     ENTREE : lancer     ECHAP : quitter
+ * Bouton central pendant "Chercher palet", une qualif ou un match = arret d'urgence.
+ *
+ * Poser le robot PINCE FERMEE avant de lancer : sa position au lancement
+ * devient le zero de la pince (voir Pince). Les scans se font pince fermee ;
+ * elle ne s'ouvre que juste avant d'avancer sur un palet.
+ */
 public class Main {
 
     private static final String[] TESTS = {
@@ -72,18 +62,17 @@ public class Main {
         capteurs.fermer();
     }
 
-    
-    // Lancement des tests
-  private static void lancer(int choix) {
+    /** Lance le test choisi, puis affiche la position (ou l'etat de la pince). */
+    private static void lancer(int choix) {
         LCD.clear();
         LCD.drawString(TESTS[choix], 0, 0);
 
-        // Le test des capteurs gere son propre affichage et sa propre sortie
+        // "Capteurs direct" gere son propre affichage et sa propre sortie
         if (choix == 7) {
             testerCapteurs();
             return;
         }
-        // Reglage manuel de la pince aux boutons (gere son affichage et sa sortie)
+        // "Reglage pince" aussi
         if (choix == 11) {
             ReglagePince.lancer(pince);
             return;
@@ -94,18 +83,16 @@ public class Main {
                 case 0:  dep.avancer(30); break;
                 case 1:  dep.reculer(30); break;
                 case 2:  dep.tourner(180); break;
-                case 3:  dep.tourner(360); break;  
+                case 3:  dep.tourner(360); break;
                 case 4:  dep.orienterVers(Config.CAP_CAGE_ADVERSE); break;
                 case 5:  pince.ouvrir(); break;
                 case 6:  pince.fermer(); break;
                 case 8:  chercherAvecArret(); break;
                 case 9:  TestRetard.lancer(attrapeur); break;
                 case 10: Scan360.lancer(attrapeur); break;
-                // Qualification (bouton central = arret d'urgence)
-                // Sur ce robot la carte est en miroir : depart a DROITE = Y 150 de sa carte
+                // Qualif et match : carte en miroir, depart a droite = Y 150
                 case 12: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 150); break;
                 case 13: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 50);  break;
-                // Match : ordre du match + evitement du robot adverse (comme MatchDroite / MatchGauche)
                 case 14: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 150,
                                                        QualifCapteurs.ORDRE_MATCH, true); break;
                 case 15: QualifCapteurs.jouerAvecArret(dep, pince, capteurs, attrapeur, 50,
@@ -140,10 +127,8 @@ public class Main {
     }
 
     /**
-     * Affiche les valeurs des trois capteurs en continu jusqu'a ECHAP.
-     * Sert a relever les valeurs reelles du terrain pour regler les seuils,
-     * en particulier Config.SEUIL_BLANC : promener le robot sur le gris du
-     * plateau, sur une ligne blanche puis sur une noire, et noter les RGB.
+     * Affiche les trois capteurs en continu jusqu'a ECHAP.
+     * Sert a relever les valeurs du terrain pour regler les seuils de couleur.
      */
     private static void testerCapteurs() {
         LCD.clear();
@@ -161,8 +146,8 @@ public class Main {
         attendreRelachement();
     }
 
-    // Utilitaires d'écran
- 
+    // ---------- Ecran ----------
+
     private static void dessinerMenu(int choix) {
         LCD.clear();
         LCD.drawString("TESTS " + (choix + 1) + "/" + TESTS.length, 0, 0);
