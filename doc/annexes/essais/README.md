@@ -74,7 +74,7 @@ Nous avons essayé de ranger les classes en packages selon leur rôle : le maté
 
 ## 9. Essais sans fichier gardé
 
-La correction de la dérive nous a pris 1 heure. Le robot dérive vers la gauche, et le professeur nous avait proposé de faire tourner une roue un peu moins vite. Nous avons abandonné faute de temps. Au même moment, nous avons essayé d'aller plus vite, comme les autres équipes, mais le robot faisait n'importe quoi : nous avons gardé une vitesse basse pour la fiabilité, en sachant que nous n'aurions pas le premier but. Dans un match, en allant marquer le premier palet, le robot a poussé avec ses roues le deuxième palet jusqu'à la cage adverse. Avec le recul, il aurait fallu régler une vitesse plus haute plus tôt dans le projet.
+La correction de la dérive nous a pris 1 heure. Le robot dérive vers la gauche. Une piste nous a été donnée tardivement : faire tourner une roue un peu moins vite que l'autre pour compenser. Nous avons abandonné faute de temps. Au même moment, nous avons essayé d'aller plus vite, comme les autres équipes, mais le robot faisait n'importe quoi : nous avons gardé une vitesse basse pour la fiabilité, en sachant que nous n'aurions pas le premier but. Dans un match, en allant marquer le premier palet, le robot a poussé avec ses roues le deuxième palet jusqu'à la cage adverse. Avec le recul, il aurait fallu régler une vitesse plus haute plus tôt dans le projet.
 
 Nous avons aussi essayé de croiser la position calculée par les roues avec ce que voyait le scan, et de nous recaler sur le mur latéral le plus proche. Dans les deux cas, le robot faisait des virages ou des scans absurdes, et nous avons retiré ces essais.
 
