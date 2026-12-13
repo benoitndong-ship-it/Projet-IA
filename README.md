@@ -22,10 +22,12 @@ Projet-IA/
 ├── .project, .classpath, .settings/   projet Eclipse
 ├── src/robot/                 les 17 classes du robot
 └── doc/
-    ├── CahierDesCharges.md    version finale
-    ├── CahierDesCharges.pdf   version 1 (septembre)
+    ├── CahierDesCharges.md          version finale
+    ├── CahierDesCharges-final.pdf   version finale en PDF
+    ├── CahierDesCharges-v1.pdf      version 1 (septembre)
     ├── PlanDeDeveloppement.md
     ├── PlanDeTests.md
+    ├── Rapport.md, Rapport.pdf
     ├── tests/retard.csv       mesures du retard des ultrasons
     └── annexes/
         ├── essais/            essais abandonnés, avec leur fiche

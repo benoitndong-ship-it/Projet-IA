@@ -35,7 +35,7 @@ Le robot enregistre ses mesures dans des fichiers CSV sur la brique (`retard.csv
 
 ## 3. Documents de référence
 
-Le cahier des charges (`doc/CahierDesCharges.md`, version 1 dans `doc/CahierDesCharges.pdf`), la documentation interne (`README.md`), l'annexe des essais abandonnés (`doc/annexes/essais/`), le règlement de la compétition sur la page du cours, et les mesures du retard des ultrasons (`doc/tests/retard.csv`).
+Le cahier des charges (`doc/CahierDesCharges.md`, version 1 dans `doc/CahierDesCharges-v1.pdf`), la documentation interne (`README.md`), l'annexe des essais abandonnés (`doc/annexes/essais/`), le règlement de la compétition sur la page du cours, et les mesures du retard des ultrasons (`doc/tests/retard.csv`).
 
 ## 4. Guide de lecture
 

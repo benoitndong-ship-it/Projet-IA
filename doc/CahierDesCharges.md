@@ -2,7 +2,7 @@
 
 Projet de robotique, UE Intelligence artificielle, L3 MIASHS, Université Grenoble Alpes.
 
-Kondo Komlan François, Benoit Ndong, Ilan Moussa, Lala Aicha. Version 2 (finale), décembre 2026. La version 1 du 21 septembre est dans `doc/CahierDesCharges.pdf`.
+Kondo Komlan François, Benoit Ndong, Ilan Moussa, Lala Aicha. Version 2 (finale), décembre 2026. La version 1 du 21 septembre est dans `doc/CahierDesCharges-v1.pdf`.
 
 ## Sommaire
 
