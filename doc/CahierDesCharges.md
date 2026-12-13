@@ -48,7 +48,7 @@ Le sujet est défini par l'équipe pédagogique, et la compétition a lieu aprè
 
 ### 6.1 Les objectifs
 
-Le but est de développer un programme qui permet au robot de ramasser un maximum de palets et de les déposer dans l'en-but adverse, en un minimum de temps. Le robot doit se déplacer seul sur le terrain, détecter, saisir et transporter les palets, les déposer dans l'en-but adverse, et utiliser au mieux les manches de 5 minutes, en respectant le règlement.
+Le but est de développer un programme qui permet au robot de ramasser un maximum de palets et de les déposer dans l'en-but adverse, en un minimum de temps. Le robot doit se déplacer seul sur le terrain, détecter, saisir et transporter les palets, les déposer dans l'en-but adverse, et utiliser au mieux la durée des manches (5 minutes dans le règlement, 2 min 30 le jour de la compétition), en respectant le règlement.
 
 ### 6.2 Produit du projet
 
@@ -114,7 +114,7 @@ L'organisation prévue en septembre était la suivante : François et Benoit s'a
 
 ## 9. Changements depuis la version 1
 
-Le robot est un EV3, et non un NXT comme l'indiquait la version 1. L'état de chaque fonction a été ajouté (partie 6.3), ainsi que la liste des fonctions ajoutées en cours de projet. Les critères d'acceptabilité (6.4) et les ports du robot (7.3) ont été ajoutés, et les contraintes de délais (7.2), qui étaient vides, ont été complétées. Dans la planification (8.1), la ligne du plan de tests recopiait par erreur le texte du développement : elle a été corrigée. Dans l'organisation (8.3), « Lala fait le lien avec le professeur » a été remplacé, car en pratique les quatre membres échangeaient ensemble avec lui. La numérotation, où le 3.2 apparaissait deux fois, a été corrigée. Enfin, le guide de lecture, la maîtrise d'œuvre et d'ouvrage, les concepts de base, le glossaire et les références ont été ajoutés.
+Le robot est un EV3, et non un NXT comme l'indiquait la version 1. L'état de chaque fonction a été ajouté (partie 6.3), ainsi que la liste des fonctions ajoutées en cours de projet. Les critères d'acceptabilité (6.4) et les ports du robot (7.3) ont été ajoutés, et les contraintes de délais (7.2), qui étaient vides, ont été complétées. Dans la planification (8.1), la ligne du plan de tests recopiait par erreur le texte du développement : elle a été corrigée. Dans l'organisation (8.3), « Lala fait le lien avec le professeur » a été remplacé, car en pratique les quatre membres échangeaient ensemble avec lui. La durée des manches a été précisée (6.1) : 2 min 30 le jour de la compétition, au lieu des 5 minutes du règlement. La numérotation, où le 3.2 apparaissait deux fois, a été corrigée. Enfin, le guide de lecture, la maîtrise d'œuvre et d'ouvrage, les concepts de base, le glossaire et les références ont été ajoutés.
 
 ## 10. Glossaire
 
